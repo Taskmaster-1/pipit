@@ -1,0 +1,24 @@
+[package]
+name = "pipit"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+
+# Rune's platform and rendering patches must match its revision.
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+accesskit_windows = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+accesskit_atspi_common = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+accesskit_unix = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3ed94576a06e8448e1854562891d321" }
+
+[profile.dev]
+debug = 0
+strip = "none"
