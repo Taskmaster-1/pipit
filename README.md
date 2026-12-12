@@ -1,14 +1,36 @@
 # Pinkywing
 
-<img src="native/Pinkywing.svg" alt="A pink bird on a deep green background" width="88">
+<img src="native/Pinkywing.svg" alt="Pinkywing’s pink bird" width="88">
 
-A little bird that remembers your promises.
+**A little bird that remembers your promises.**
 
-Pinkywing keeps requests beside the original messages, separates what you owe from what you’re waiting for, and lets you decide when it’s done. The repository and Cargo project retain the development name `pipit`.
+Turn a message into a commitment on your Mac. Pinkywing keeps the original request with the task, shows whose turn it is, and lets you check a reply before marking it done.
+
+[Watch the 36-second walkthrough](docs/pinkywing.mp4?raw=true) · [Watch the 17-second vertical cut](docs/pinkywing-vertical.mp4?raw=true)
+
+[![Pinkywing on a clean Mac desktop with Noor’s request in the inbox and the expanded notch above it](docs/desktop.png)](docs/pinkywing.mp4?raw=true)
+
+*The desktop is staged and all messages are fictional.*
+
+## The notch
+
+The **number beside the camera** tells you how many commitments are open. Names and messages stay inside the inbox.
+
+![The compact notch shows the pink bird and four open commitments](docs/notch-compact.png)
+
+**Hover** to see the split between **I owe** and **Waiting**. Click anywhere on the notch to open the inbox.
+
+![The expanded notch shows three commitments I owe and one I’m waiting for](docs/notch.png)
+
+**When a reminder is due**, the count turns amber. Click the notch to review the oldest due item.
+
+![The expanded notch shows one reminder due in amber](docs/alert.png)
+
+On displays without a camera cutout, the control floats below the menu bar. Closing the inbox keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
 
 ## Development
 
-The client uses Rust and [Rune](https://github.com/anomalyco/rune). Initial development targets macOS. Keep fixtures synthetic, keep private conversations out of logs and tests, and require explicit consent before reading from another app.
+The client uses Rust and [Rune](https://github.com/anomalyco/rune). The repository and Cargo project use the development name `pipit`. Keep fixtures synthetic, keep private conversations out of logs and tests, and require explicit consent before reading from another app.
 
 ## Try the inbox
 
@@ -21,6 +43,8 @@ cargo run --locked
 Choose **New** to enter a promise, the person and the original message. Use **Waiting** if the other person owes you a reply. Expand a row to review its source, mark it done or reopen it. An empty inbox offers a separate starting point with fictional items.
 
 The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn’t monitor the clipboard or send messages. The optional menu command below reads a selection on demand.
+
+<img src="docs/inbox.png" alt="Pinkywing showing a sample proposal request and two other commitments" width="360">
 
 ## Local saving
 
@@ -46,6 +70,8 @@ Choose **From message**, set the direction, paste one message and choose **Revie
 
 The Rust client recognizes common English requests and promises. For other phrasing the bundled Mac build can ask Apple’s on-device model for an action excerpt and a classification. Only text found in the message can become a suggested title. This check cannot prove intent. The system can miss actions or misunderstand them. If no suggestion is available, you can type the title yourself. No automatic completion is enabled.
 
+<img src="docs/review.png" alt="An incoming message with a suggested commitment ready for review" width="360">
+
 ## Check a reply against open commitments
 
 In the sample inbox, choose **From message** and **I sent it**, then paste “I sent the updated quote with the new delivery dates.” Review the suggestion. The app shows Noor’s request and the possible reply together. **Mark done** links the reply, **Back** returns to the message, and **Create new** treats it as a new commitment. **Reopen** removes the link and keeps the original request.
@@ -67,17 +93,6 @@ open target/Pinkywing.app
 
 Use `scripts/build-app --release` for an optimized build. Apple Intelligence must be available for the optional model. The plain `cargo run` build uses the local rules only. No message appears in command arguments, log statements or network requests.
 
-<img src="docs/inbox.png" alt="Pinkywing showing a sample proposal request and two other commitments" width="360">
-<img src="docs/review.png" alt="An incoming message with a suggested commitment ready for review" width="360">
-
-## The notch
-
-The small bird and number beside the camera show your total open commitments. Hover for the split between **I owe** and **Waiting**. Click anywhere on the notch to return to the inbox. Names, titles and messages stay inside the window. On displays without a cutout the control floats below the menu bar.
-
-Closing the window keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
-
-<img src="docs/notch.png" alt="Expanded notch showing counts for both lists" width="438">
-
 ## Reminders
 
 Expand an open commitment and choose **Remind me**. Choose an hour from now or 9 AM tomorrow in local time. When a message includes a single weekday such as “by Friday,” Pinkywing can offer that morning’s exact date. It skips elapsed times and duplicate options. Confirm the date before choosing it, especially for an older message.
@@ -87,7 +102,6 @@ Due items rise to the top of their lists. An amber count appears in the notch. C
 The timer runs while Pinkywing is running, even with the inbox closed. There are no system notifications. Enable local saving to restore scheduled reminders and see overdue items after relaunch.
 
 <img src="docs/due.png" alt="An overdue commitment with snooze and clear options" width="360">
-<img src="docs/alert.png" alt="An amber due indicator in the notch" width="360">
 
 ## Verify
 
@@ -101,4 +115,12 @@ cargo run --locked -- --scene inbox --snap target/inbox.png
 
 The tests run without a window. The screenshot command renders a synthetic scene using the GPU. The Rune dependency and its platform patches must stay on the same upstream commit.
 
-Run `cargo run --locked -- --snap target/notch.png --scene peek --scale 2` to render the expanded notch with example counts. For a live Mac smoke test, `cargo run --locked -- --smoke-notch` shows the menu and notch for about three seconds, checks that a synthetic reminder reaches the overlay without an open inbox, prints the status and cutout size, and quits.
+Render each notch state on a transparent background with sample counts.
+
+```sh
+for scene in notch peek alert; do
+  cargo run --locked -- --scene "$scene" --scale 2 --snap "target/$scene.png"
+done
+```
+
+For a live Mac smoke test, `cargo run --locked -- --smoke-notch` shows the menu and notch for about three seconds, checks that a synthetic reminder reaches the overlay without an open inbox, prints the status and cutout size, and quits.
