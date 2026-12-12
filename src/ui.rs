@@ -1,5 +1,5 @@
 use crate::inbox::{Filter, Item, Owner};
-use crate::{Draft, Message, Pipit, suggest::Direction};
+use crate::{Draft, Message, Pinkywing, suggest::Direction};
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Spring, TextEdit, TextStyle, Transition, col, el, icon, row,
     text, text_input,
@@ -32,7 +32,7 @@ pub(crate) fn copy(value: impl Into<String>, size: f32, weight: f32, color: &str
         .color(c(color))
 }
 
-fn button(key: &str, name: &str, primary: bool, action: impl Fn(&mut Pipit) + 'static) -> El {
+fn button(key: &str, name: &str, primary: bool, action: impl Fn(&mut Pinkywing) + 'static) -> El {
     let (bg, fg, hover) = if primary {
         (FOREST, WHITE, "#09523F")
     } else {
@@ -54,33 +54,33 @@ fn button(key: &str, name: &str, primary: bool, action: impl Fn(&mut Pipit) + 's
         .child(copy(name, 13.0, 580.0, fg))
 }
 
-fn heading(s: &Pipit) -> El {
+fn heading(s: &Pinkywing) -> El {
     let mark = el()
         .size(34.0, 34.0)
         .radius(12.0)
         .fill(c(INK))
         .center()
-        .child(icon(&BIRD, 26.0).color(c("#C3F3A5")));
+        .child(icon(&BIRD, 26.0).color(c("#FFB7C7")));
     let mut header = row()
         .w_full()
         .gap(10.0)
         .center_y()
         .child(mark)
-        .child(copy("Pipit", 21.0, 700.0, INK).grow(1.0));
+        .child(copy("Pinkywing", 19.5, 700.0, INK).grow(1.0));
     if s.draft.is_none() && s.message.is_none() {
         header = header
-            .child(button("new", "+ New", false, Pipit::compose))
+            .child(button("new", "+ New", false, Pinkywing::compose))
             .child(button(
                 "message",
                 "From message",
                 true,
-                Pipit::start_message,
+                Pinkywing::start_message,
             ));
     }
     header
 }
 
-fn filters(s: &Pipit) -> El {
+fn filters(s: &Pinkywing) -> El {
     let mut tabs = row()
         .key("filters")
         .w_full()
@@ -107,7 +107,7 @@ fn filters(s: &Pipit) -> El {
             })
             .hover(c(WHITE).alpha(0.56))
             .motion(SPRING)
-            .on_press(move |s: &mut Pipit| s.select(f))
+            .on_press(move |s: &mut Pinkywing| s.select(f))
             .child(copy(
                 label,
                 13.0,
@@ -150,7 +150,7 @@ fn item_view(item: &Item, open: bool) -> El {
         .padding(15.0)
         .radius(15.0)
         .hover(c(PAPER))
-        .on_press(move |s: &mut Pipit| s.expanded = (!open).then_some(id))
+        .on_press(move |s: &mut Pinkywing| s.expanded = (!open).then_some(id))
         .child(avatar)
         .child(
             col()
@@ -232,7 +232,7 @@ fn item_view(item: &Item, open: bool) -> El {
     card
 }
 
-fn list(s: &Pipit) -> El {
+fn list(s: &Pinkywing) -> El {
     let mut items = s.inbox.list(s.filter).peekable();
     if items.peek().is_none() {
         let (title, hint) = match s.filter {
@@ -262,7 +262,7 @@ fn list(s: &Pipit) -> El {
                 "sample",
                 "Explore a sample inbox",
                 true,
-                Pipit::examples,
+                Pinkywing::examples,
             ));
         }
         return empty;
@@ -304,8 +304,8 @@ fn field(
                     .single_line()
                     .color(c(INK))
                     .placeholder(hint.to_string(), c(SOFT))
-                    .on_edit(move |s: &mut Pipit| bind(s.draft.as_mut().unwrap()))
-                    .on_submit(|s: &mut Pipit, _| s.save()),
+                    .on_edit(move |s: &mut Pinkywing| bind(s.draft.as_mut().unwrap()))
+                    .on_submit(|s: &mut Pinkywing, _| s.save()),
             ),
     )
 }
@@ -347,15 +347,20 @@ fn message_form(m: &Message) -> El {
                     .child(text_input(&m.source, TextStyle::new(15.0, 420.0))
                         .key("message-body").label("Original message").w_full().grow(1.0)
                         .color(c(INK)).placeholder("Paste one message here", c(SOFT))
-                        .on_edit(|s: &mut Pipit| &mut s.message.as_mut().unwrap().source)
-                        .on_submit(|s: &mut Pipit, _| s.review()))))
+                        .on_edit(|s: &mut Pinkywing| &mut s.message.as_mut().unwrap().source)
+                        .on_submit(|s: &mut Pinkywing, _| s.review()))))
             .child(copy("Only this message is checked. Review the suggestion before adding it to your inbox.", 13.0, 450.0, SOFT).wrap());
     }
     let mut buttons = row()
         .gap(8.0)
         .child(button("dismiss", "Cancel", false, |s| s.message = None));
     if m.pending.is_none() && !m.source.text.trim().is_empty() {
-        buttons = buttons.child(button("review", "Review suggestion", true, Pipit::review));
+        buttons = buttons.child(button(
+            "review",
+            "Review suggestion",
+            true,
+            Pinkywing::review,
+        ));
     }
     body.child(buttons)
         .scroll(ScrollSpec::default())
@@ -377,7 +382,7 @@ fn form(d: &Draft) -> El {
         .gap(8.0)
         .child(button("cancel", "Cancel", false, |s| s.draft = None));
     if !d.title.text.trim().is_empty() {
-        actions = actions.child(button("save", "Save commitment", true, Pipit::save));
+        actions = actions.child(button("save", "Save commitment", true, Pinkywing::save));
     }
     let mut editor = col().key("editor").gap(14.0).w_full();
     if let Some(review) = d.review {
@@ -420,7 +425,7 @@ fn form(d: &Draft) -> El {
         .grow(1.0)
 }
 
-pub fn view(s: &Pipit, _: &mut Cx<Pipit>) -> El {
+pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
     let page = col()
         .w_full()
         .h_full()

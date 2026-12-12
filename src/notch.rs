@@ -1,4 +1,4 @@
-use crate::Pipit;
+use crate::Pinkywing;
 use crate::inbox::{Filter, Inbox};
 use crate::ui::{BIRD, c, copy};
 use rune::{
@@ -71,7 +71,7 @@ pub struct Notch {
     pub counts: Counts,
     cutout: Cutout,
     expanded: bool,
-    app: Option<AppHandle<Pipit>>,
+    app: Option<AppHandle<Pinkywing>>,
 }
 
 fn badge(n: usize) -> String {
@@ -92,13 +92,18 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
         .center_y()
         .justify_between()
         .px(13.0)
-        .child(icon(&BIRD, 23.0).color(c(MINT)))
+        .child(
+            icon(&BIRD, 23.0)
+                .color(c("#FFB7C7"))
+                .rotate(if s.expanded { -0.18 } else { 0.0 })
+                .motion(Spring::new(0.32, 0.19)),
+        )
         .child(copy(badge(total), 14.0, 650.0, "#FFFFFF"));
     let mut panel = col()
         .key("notch")
         .role("button")
         .label(format!(
-            "Open Pipit. I owe {}. Waiting for {}.",
+            "Open Pinkywing. I owe {}. Waiting for {}.",
             s.counts.mine, s.counts.waiting
         ))
         .size(
@@ -165,11 +170,11 @@ fn tray_icon() -> TrayIcon {
     TrayIcon::rgba(40, 40, pixels.take()).template(true)
 }
 
-pub fn run(mut app: App<Pipit>) {
+pub fn run(mut app: App<Pinkywing>) {
     let cutout = Cutout::primary();
     let overlay = app.overlay(
         OverlaySpec {
-            name: "Pipit notch",
+            name: "Pinkywing notch",
             size: SIZE,
             edge: ScreenEdge::Top,
             align: Align::Center,
@@ -203,13 +208,13 @@ pub fn run(mut app: App<Pipit>) {
         handle.place(ScreenEdge::Top, cutout.margin());
         handle.update(move |s, _| s.cutout = cutout);
     });
-    let menu = TraySpec::new("dev.pipit.desktop", "Pipit", tray_icon())
-        .tooltip("Pipit")
+    let menu = TraySpec::new("dev.pinkywing.desktop", "Pinkywing", tray_icon())
+        .tooltip("Pinkywing")
         .menu(vec![
             TrayItem::action("open", "Open inbox"),
             TrayItem::action("toggle", "Show or hide notch"),
             TrayItem::Separator,
-            TrayItem::action("quit", "Quit Pipit"),
+            TrayItem::action("quit", "Quit Pinkywing"),
         ]);
     let main = app.handle();
     let handle = overlay.clone();
@@ -235,10 +240,10 @@ pub fn run(mut app: App<Pipit>) {
         overlay.show();
         app = app.keep_running();
     } else {
-        eprintln!("Pipit menu unavailable. Running with the inbox only.");
+        eprintln!("Pinkywing menu unavailable. Running with the inbox only.");
     }
     if std::env::args().any(|arg| arg == "--smoke-notch") {
-        assert!(tray.is_ok(), "Could not create the Pipit menu");
+        assert!(tray.is_ok(), "Could not create the Pinkywing menu");
         let quit = app.handle();
         let probe = overlay.clone();
         app = app.windowless().args(Vec::new());

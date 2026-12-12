@@ -1,8 +1,10 @@
-# Pipit
+# Pinkywing
 
-A Mac inbox for the things you promised and the replies you’re waiting for.
+<img src="native/Pinkywing.svg" alt="A pink bird on a deep green background" width="88">
 
-Pipit is designed to keep the original request next to each task, show what changed and let you decide when it’s done. A draft or an unrelated reply should never make a promise disappear.
+A little bird that remembers your promises.
+
+Pinkywing keeps requests beside the original messages, separates what you owe from what you’re waiting for, and lets you decide when it’s done. The repository and Cargo project retain the development name `pipit`.
 
 ## Development
 
@@ -32,18 +34,19 @@ Use Xcode with the macOS 26 SDK and rustup. The generated bundle is ad hoc signe
 
 ```sh
 scripts/build-app
-open target/Pipit.app
+open target/Pinkywing.app
 ```
 
 Use `scripts/build-app --release` for an optimized build. Apple Intelligence must be available for the optional model. The plain `cargo run` build uses the local rules only. No message appears in command arguments, log statements or network requests.
 
-<img src="docs/inbox.png" alt="Pipit showing a sample proposal request and two other commitments" width="420">
+<img src="docs/inbox.png" alt="Pinkywing showing a sample proposal request and two other commitments" width="360">
+<img src="docs/review.png" alt="An incoming message with a suggested commitment ready for review" width="360">
 
 ## The notch
 
 The small bird and number beside the camera show your total open commitments. Hover for the split between **I owe** and **Waiting**. Click anywhere on the notch to return to the inbox. Names, titles and messages stay inside the window. On displays without a cutout the control floats below the menu bar.
 
-Closing the window keeps Pipit running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
+Closing the window keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
 
 <img src="docs/notch.png" alt="Expanded notch showing counts for both lists" width="438">
 

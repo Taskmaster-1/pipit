@@ -28,3 +28,6 @@ accesskit_macos = { git = "https://github.com/anomalyco/rune", rev = "fc3989d7a3
 [profile.dev]
 debug = 0
 strip = "none"
+
+[profile.release]
+strip = "none"

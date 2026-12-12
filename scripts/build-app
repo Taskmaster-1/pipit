@@ -11,10 +11,12 @@ if [[ "${1:-}" == "--release" ]]; then
     flags=--release
 fi
 cargo build --locked $flags
-app="target/Pipit.app"
+app="target/Pinkywing.app"
 bin="$app/Contents/MacOS"
-mkdir -p "$bin"
-cp "target/$profile/pipit" "$bin/pipit"
+mkdir -p "$bin" "$app/Contents/Resources"
+cargo run --locked --quiet --example app_icon
+iconutil -c icns target/Pinkywing.iconset -o "$app/Contents/Resources/Pinkywing.icns"
+cp "target/$profile/pipit" "$bin/Pinkywing"
 cp native/Info.plist "$app/Contents/Info.plist"
 swiftc -parse-as-library native/Suggest.swift -o "$bin/pipit-suggest" -O -target "$(uname -m)-apple-macos26.0"
 codesign --force --sign - "$app"
