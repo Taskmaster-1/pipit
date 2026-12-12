@@ -19,6 +19,7 @@ iconutil -c icns target/Pinkywing.iconset -o "$app/Contents/Resources/Pinkywing.
 cp "target/$profile/pipit" "$bin/Pinkywing"
 cp native/Info.plist "$app/Contents/Info.plist"
 swiftc -parse-as-library native/Suggest.swift -o "$bin/pipit-suggest" -O -target "$(uname -m)-apple-macos26.0"
+swiftc -parse-as-library native/Selection.swift -o "$bin/pinkywing-capture" -O -target "$(uname -m)-apple-macos26.0"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"
 echo "$PWD/$app"

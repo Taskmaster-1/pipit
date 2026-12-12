@@ -27,6 +27,29 @@ impl Filter {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Channel {
+    Slack,
+    WhatsApp,
+}
+
+impl Channel {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Slack => "Slack",
+            Self::WhatsApp => "WhatsApp",
+        }
+    }
+
+    pub fn caption(channel: Option<Self>) -> String {
+        channel.map_or_else(
+            || "Original message".into(),
+            |c| format!("Original message  ·  {}", c.label()),
+        )
+    }
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Item {
     pub id: usize,
@@ -35,6 +58,8 @@ pub struct Item {
     pub source: String,
     pub owner: Owner,
     pub done: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<Channel>,
 }
 
 impl Item {
@@ -65,6 +90,17 @@ impl Inbox {
     }
 
     pub fn add(&mut self, title: &str, contact: &str, source: &str, owner: Owner) -> Option<usize> {
+        self.add_from(title, contact, source, owner, None)
+    }
+
+    pub fn add_from(
+        &mut self,
+        title: &str,
+        contact: &str,
+        source: &str,
+        owner: Owner,
+        channel: Option<Channel>,
+    ) -> Option<usize> {
         let title = title.trim();
         if title.is_empty() {
             return None;
@@ -77,6 +113,7 @@ impl Inbox {
             source: source.trim().to_owned(),
             owner,
             done: false,
+            channel,
         });
         Some(id)
     }

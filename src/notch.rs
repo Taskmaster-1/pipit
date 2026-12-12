@@ -212,6 +212,7 @@ pub fn run(mut app: App<Pinkywing>) {
         .tooltip("Pinkywing")
         .menu(vec![
             TrayItem::action("open", "Open inbox"),
+            TrayItem::action("selection", "Use selected message…"),
             TrayItem::action("toggle", "Show or hide notch"),
             TrayItem::Separator,
             TrayItem::action("quit", "Quit Pinkywing"),
@@ -223,6 +224,7 @@ pub fn run(mut app: App<Pinkywing>) {
         TrayEvent::Activate { .. } => main.open(),
         TrayEvent::Menu(id) => match id.as_str() {
             "open" => main.open(),
+            "selection" => main.update(|s, _| s.read_selection()),
             "toggle" => {
                 if visible.fetch_xor(true, std::sync::atomic::Ordering::Relaxed) {
                     handle.hide();

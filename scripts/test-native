@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p target
+swiftc -parse-as-library -D CAPTURE_TEST native/Selection.swift native/SelectionTests.swift -o target/test-selection
+target/test-selection
