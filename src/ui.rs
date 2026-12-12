@@ -12,7 +12,7 @@ const LINE: &str = "#E2E5DE";
 const PAPER: &str = "#F6F7F2";
 const WHITE: &str = "#FFFFFF";
 const SPRING: Spring = Spring::new(0.29, 0.08);
-static BIRD: Icon = Icon {
+pub(crate) static BIRD: Icon = Icon {
     name: "pipit",
     view: 32.0,
     body: r#"<path fill="currentColor" fill-rule="evenodd" d="M2 10 14 14C14 4 25 2 27 11L31 13 27 15Q23 29 7 25L11 21Q5 18 2 10ZM21 10A1.45 1.45 0 1 0 23.9 10A1.45 1.45 0 1 0 21 10M10 16Q15 24 21 18Q17 20 10 16Z"/>"#,
@@ -23,10 +23,10 @@ static ARROW: Icon = Icon {
     body: r#"<path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>"#,
 };
 
-fn c(code: &str) -> Color {
+pub(crate) fn c(code: &str) -> Color {
     rune::color::hex(code).unwrap()
 }
-fn copy(value: impl Into<String>, size: f32, weight: f32, color: &str) -> El {
+pub(crate) fn copy(value: impl Into<String>, size: f32, weight: f32, color: &str) -> El {
     text(value.into())
         .font(TextStyle::new(size, weight))
         .color(c(color))
@@ -199,6 +199,7 @@ fn item_view(item: &Item, open: bool) -> El {
             true,
             move |s| {
                 s.inbox.set_done(id, !done);
+                s.sync_notch();
                 s.expanded = None;
             },
         );
