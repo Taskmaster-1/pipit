@@ -1,3 +1,4 @@
+use crate::suggest::Direction;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -60,6 +61,10 @@ pub struct Item {
     pub done: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub channel: Option<Channel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direction: Option<Direction>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply: Option<String>,
 }
 
 impl Item {
@@ -90,7 +95,7 @@ impl Inbox {
     }
 
     pub fn add(&mut self, title: &str, contact: &str, source: &str, owner: Owner) -> Option<usize> {
-        self.add_from(title, contact, source, owner, None)
+        self.add_from(title, contact, source, owner, None, None)
     }
 
     pub fn add_from(
@@ -100,6 +105,7 @@ impl Inbox {
         source: &str,
         owner: Owner,
         channel: Option<Channel>,
+        direction: Option<Direction>,
     ) -> Option<usize> {
         let title = title.trim();
         if title.is_empty() {
@@ -114,13 +120,29 @@ impl Inbox {
             owner,
             done: false,
             channel,
+            direction,
+            reply: None,
         });
         Some(id)
+    }
+
+    pub fn get(&self, id: usize) -> Option<&Item> {
+        self.items.get(id)
+    }
+
+    pub fn resolve(&mut self, id: usize, reply: &str) {
+        if let Some(item) = self.items.get_mut(id) {
+            item.done = true;
+            item.reply = Some(reply.trim().to_string());
+        }
     }
 
     pub fn set_done(&mut self, id: usize, done: bool) {
         if let Some(item) = self.items.get_mut(id) {
             item.done = done;
+            if !done {
+                item.reply = None;
+            }
         }
     }
 

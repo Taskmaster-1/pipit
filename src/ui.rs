@@ -1,4 +1,5 @@
 use crate::inbox::{Channel, Filter, Item, Owner};
+use crate::links::Offer;
 use crate::{Draft, Message, Pinkywing, suggest::Direction};
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Spring, TextEdit, TextStyle, Transition, col, el, icon, row,
@@ -200,6 +201,27 @@ fn item_view(item: &Item, open: bool) -> El {
                     .child(copy(format!("“{}”", item.source), 13.5, 420.0, INK).wrap()),
             );
         }
+        if let Some(reply) = &item.reply {
+            body = body.child(
+                col()
+                    .w_full()
+                    .gap(5.0)
+                    .radius(10.0)
+                    .padding(12.0)
+                    .fill(c("#E6F4E9"))
+                    .child(copy(
+                        if item.owner == Owner::Me {
+                            "Your reply"
+                        } else {
+                            "Their reply"
+                        },
+                        11.5,
+                        600.0,
+                        FOREST,
+                    ))
+                    .child(copy(format!("“{reply}”"), 13.5, 420.0, INK).wrap()),
+            );
+        }
         let action = button(
             &format!("done-{id}"),
             if done { "Reopen" } else { "Mark done" },
@@ -216,7 +238,9 @@ fn item_view(item: &Item, open: bool) -> El {
                 .center_y()
                 .justify_between()
                 .child(copy(
-                    if item.owner == Owner::Me {
+                    if done {
+                        "Completed"
+                    } else if item.owner == Owner::Me {
                         "Your turn"
                     } else {
                         "Their turn"
@@ -308,6 +332,96 @@ fn field(
                     .on_submit(|s: &mut Pinkywing, _| s.save()),
             ),
     )
+}
+
+fn offer_view(item: &Item, message: &Message, offer: Offer) -> El {
+    let completion = matches!(offer, Offer::Completion(_));
+    let who = if item.contact.is_empty() {
+        "Personal"
+    } else {
+        &item.contact
+    };
+    let context = format!("{}   ·   {}", who, item.filter().name());
+    let mut card = col()
+        .key("linked-item")
+        .w_full()
+        .gap(10.0)
+        .radius(16.0)
+        .padding(16.0)
+        .border(1.0, c(LINE))
+        .fill(Color::WHITE)
+        .child(copy(context, 12.5, 600.0, FOREST).wrap())
+        .child(copy(&item.title, 17.0, 660.0, INK).wrap());
+    if !item.source.is_empty() {
+        card = card.child(
+            col()
+                .gap(5.0)
+                .fill(c(PAPER))
+                .padding(12.0)
+                .radius(10.0)
+                .child(copy(Channel::caption(item.channel), 12.0, 580.0, SOFT))
+                .child(copy(format!("“{}”", item.source), 14.0, 440.0, INK).wrap()),
+        );
+    }
+    let (prompt, action) = if completion {
+        let sender = if message.direction == Some(Direction::Sent) {
+            "You sent"
+        } else {
+            "You received"
+        };
+        card = card.child(
+            col()
+                .key("reply-quote")
+                .gap(5.0)
+                .fill(c("#E6F4E9"))
+                .padding(12.0)
+                .radius(10.0)
+                .child(copy(sender, 12.0, 600.0, FOREST))
+                .child(copy(format!("“{}”", message.source.text), 14.0, 450.0, INK).wrap()),
+        );
+        (
+            "Check the person and what was delivered. Marking this done saves both messages together.",
+            "Mark done",
+        )
+    } else {
+        (
+            "This message matches a saved commitment. Open it or create a separate one.",
+            "Open existing",
+        )
+    };
+    col()
+        .gap(14.0)
+        .w_full()
+        .child(
+            col()
+                .w_full()
+                .gap(14.0)
+                .child(card)
+                .child(copy(prompt, 13.0, 460.0, SOFT).wrap())
+                .scroll(ScrollSpec::default())
+                .min_h(0.0)
+                .shrink(),
+        )
+        .child(
+            row()
+                .gap(4.0)
+                .child(button("back", "Back", false, Pinkywing::back_to_message))
+                .child(button(
+                    "separate",
+                    "Create new",
+                    false,
+                    Pinkywing::draft_new,
+                ))
+                .child(button(
+                    "confirm-offer",
+                    action,
+                    true,
+                    Pinkywing::confirm_offer,
+                )),
+        )
+        .min_h(0.0)
+        .shrink()
+        .grow(1.0)
 }
 
 fn message_form(m: &Message) -> El {
@@ -496,6 +610,7 @@ fn form(d: &Draft) -> El {
 }
 
 pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
+    let offer = s.message.as_ref().and_then(|m| m.offer);
     let page = col()
         .w_full()
         .h_full()
@@ -504,7 +619,11 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         .gap(17.0)
         .child(heading(s))
         .child(
-            text(if s.message.is_some() {
+            text(if matches!(offer, Some(Offer::Completion(_))) {
+                "Does this finish it?"
+            } else if offer.is_some() {
+                "Already tracking this?"
+            } else if s.message.is_some() {
                 "From a message"
             } else if s.draft.as_ref().is_some_and(|d| d.review.is_some()) {
                 "Review commitment"
@@ -543,7 +662,13 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         page
     };
     let page = if let Some(m) = &s.message {
-        page.child(message_form(m))
+        if let Some(offer) = offer
+            && let Some(item) = s.inbox.get(offer.id())
+        {
+            page.child(offer_view(item, m, offer))
+        } else {
+            page.child(message_form(m))
+        }
     } else if let Some(draft) = &s.draft {
         page.child(form(draft))
     } else {

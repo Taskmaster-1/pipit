@@ -24,7 +24,7 @@ The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn
 
 ## Local saving
 
-Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, titles, ownership and completion state. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
+Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, source app, direction, titles, ownership, completion state and confirmed replies. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
 
 The next normal launch restores the saved inbox. Keychain may ask for access again after rebuilding this development app. If the file is locked, unreadable or fails authentication, the app leaves it in place and offers a temporary session. An unsuccessful write shows a retry action. The file size limit is 16 MiB.
 
@@ -45,6 +45,16 @@ Verify the quote, choose **I received it** or **I sent it**, then review. The or
 Choose **From message**, set the direction, paste one message and choose **Review suggestion**. Check the title and the owner against the original. You can edit either, cancel or explicitly save. On an incoming request the reader owes the action. On an incoming promise the sender owes it. The opposite applies to sent messages.
 
 The Rust client recognizes common English requests and promises. For other phrasing the bundled Mac build can ask Apple’s on-device model for an action excerpt and a classification. Only text found in the message can become a suggested title. This check cannot prove intent. The system can miss actions or misunderstand them. If no suggestion is available, you can type the title yourself. No automatic completion is enabled.
+
+## Check a reply against open commitments
+
+In the sample inbox, choose **From message** and **I sent it**, then paste “I sent the updated quote with the new delivery dates.” Review the suggestion. The app shows Noor’s request and the possible reply together. **Mark done** links the reply, **Back** returns to the message, and **Create new** treats it as a new commitment. **Reopen** removes the link and keeps the original request.
+
+Matching happens locally before drafting. English rules look for a completed action and matching objects, such as a quote or a report. A reply you sent can match **I owe**, and an incoming reply can match **Waiting**. The app requires a single candidate from the same source app. Manual entries and pasted messages have no app identity. It cannot verify attachments, sender identity or actual delivery. Check these before accepting.
+
+If a message matches a single existing source after spacing and case are normalized, you can open that item or deliberately create a separate one. Matching includes completed items, so an old request doesn’t have to become a new task.
+
+<img src="docs/reply.png" alt="The original quote request and a sent reply awaiting confirmation" width="360">
 
 ### Build a local Mac app
 
