@@ -301,7 +301,7 @@ pub fn run(mut app: App<Pinkywing>) {
 }
 
 pub fn preview() {
-    rune::run(AppSpec::<Notch> {
+    App::new(AppSpec::<Notch> {
         scenes: &[
             ("notch", |_| {}),
             ("peek", |s| s.expanded = true),
@@ -315,15 +315,20 @@ pub fn preview() {
             SIZE,
             || Notch {
                 cutout: Cutout {
-                    width: 182.0,
-                    height: 38.0,
+                    width: 179.0,
+                    height: 32.0,
                 },
                 counts: Counts::at(&Inbox::examples(), 0),
                 ..Default::default()
             },
             view,
         )
-    });
+    })
+    .window_options(rune::WindowOptions {
+        transparent: true,
+        ..Default::default()
+    })
+    .run();
 }
 
 #[cfg(test)]
