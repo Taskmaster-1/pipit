@@ -20,7 +20,15 @@ cargo run --locked
 
 Choose **New** to enter a promise, the person and the original message. Use **Waiting** if the other person owes you a reply. Expand a row to review its source, mark it done or reopen it. An empty inbox offers a separate starting point with fictional items.
 
-This build keeps commitments in memory. Quitting discards the inbox. It doesn't monitor the clipboard, read other apps or send messages.
+The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn't monitor the clipboard, read other apps or send messages.
+
+## Local saving
+
+Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, titles, ownership and completion state. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
+
+The next normal launch restores the saved inbox. Keychain may ask for access again after rebuilding this development app. If the file is locked, unreadable or fails authentication, the app leaves it in place and offers a temporary session. An unsuccessful write shows a retry action. The file size limit is 16 MiB.
+
+Choose **Stop saving** and then **Remove saved file** to remove the encrypted snapshot. Your current inbox remains available until you quit. The key stays in Keychain for future use. There is no cloud backup or key recovery service in the app.
 
 ## Turn a message into a draft
 
