@@ -18,7 +18,24 @@ cargo run --locked
 
 Choose **New** to enter a promise, the person and the original message. Use **Waiting** if the other person owes you a reply. Expand a row to review its source, mark it done or reopen it. An empty inbox offers a separate starting point with fictional items.
 
-This first build is session-only. Quitting discards the inbox. It requests no system permissions and does not send messages or contact a model.
+This build keeps commitments in memory. Quitting discards the inbox. It doesn't monitor the clipboard, read other apps or send messages.
+
+## Turn a message into a draft
+
+Choose **From message**, set the direction, paste one message and choose **Review suggestion**. Check the title and the owner against the original. You can edit either, cancel or explicitly save. On an incoming request the reader owes the action. On an incoming promise the sender owes it. The opposite applies to sent messages.
+
+The Rust client recognizes common English requests and promises. For other phrasing the bundled Mac build can ask Apple’s on-device model for an action excerpt and a classification. Only text found in the message can become a suggested title. This check cannot prove intent. The system can miss actions or misunderstand them. If no suggestion is available, you can type the title yourself. No automatic completion is enabled.
+
+### Build a local Mac app
+
+Use Xcode with the macOS 26 SDK and rustup. The generated bundle is ad hoc signed for development on this Mac.
+
+```sh
+scripts/build-app
+open target/Pipit.app
+```
+
+Use `scripts/build-app --release` for an optimized build. Apple Intelligence must be available for the optional model. The plain `cargo run` build uses the local rules only. No message appears in command arguments, log statements or network requests.
 
 <img src="docs/inbox.png" alt="Pipit showing a sample proposal request and two other commitments" width="420">
 

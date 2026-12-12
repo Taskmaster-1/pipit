@@ -2,10 +2,19 @@
 
 mod inbox;
 mod notch;
+mod suggest;
 mod ui;
 
 use inbox::{Filter, Inbox, Owner};
-use rune::{AppSpec, TextEdit};
+use rune::{AppHandle, AppSpec, TextEdit};
+use suggest::{Direction, Suggestion};
+
+#[derive(Default)]
+struct Message {
+    source: TextEdit,
+    direction: Direction,
+    pending: Option<u64>,
+}
 
 #[derive(Default)]
 struct Draft {
@@ -13,6 +22,7 @@ struct Draft {
     contact: TextEdit,
     source: TextEdit,
     owner: Owner,
+    review: Option<&'static str>,
 }
 
 #[derive(Default)]
@@ -22,6 +32,9 @@ struct Pipit {
     expanded: Option<usize>,
     draft: Option<Draft>,
     example: bool,
+    message: Option<Message>,
+    request: u64,
+    handle: Option<AppHandle<Pipit>>,
     overlay: Option<rune::OverlayHandle<notch::Notch>>,
 }
 
@@ -43,6 +56,58 @@ impl Pipit {
     fn select(&mut self, filter: Filter) {
         self.filter = filter;
         self.expanded = self.inbox.list(filter).next().map(|item| item.id);
+    }
+
+    fn start_message(&mut self) {
+        self.message = Some(Message::default());
+    }
+
+    fn preview_message(&mut self) {
+        self.message = Some(Message {
+            source: TextEdit::new("Could you send the revised quote by Friday?"),
+            ..Message::default()
+        });
+    }
+
+    fn review(&mut self) {
+        let Some(msg) = &mut self.message else { return };
+        if msg.pending.is_some() || msg.source.text.trim().is_empty() {
+            return;
+        }
+        self.request += 1;
+        let id = self.request;
+        msg.pending = Some(id);
+        let content = msg.source.text.clone();
+        let direction = msg.direction;
+        if let Some(handle) = self.handle.clone() {
+            std::thread::spawn(move || {
+                let answer = suggest::suggest(&content, direction, true);
+                handle.update(move |s, _| s.receive(id, answer));
+            });
+        } else {
+            self.receive(id, suggest::suggest(&content, direction, false));
+        }
+    }
+
+    fn receive(&mut self, id: u64, answer: Option<Suggestion>) {
+        if self.message.as_ref().and_then(|m| m.pending) != Some(id) {
+            return;
+        }
+        let Some(message) = self.message.take() else {
+            return;
+        };
+        let mut draft = Draft {
+            source: message.source,
+            ..Default::default()
+        };
+        if let Some(answer) = answer {
+            draft.title = TextEdit::new(answer.title);
+            draft.owner = answer.owner;
+            draft.review = Some("Check the action and who owes it before saving.");
+        } else {
+            draft.review = Some("No clear action found. Enter one or cancel.");
+        }
+        self.draft = Some(draft);
     }
 
     fn compose(&mut self) {
@@ -85,7 +150,15 @@ fn main() {
     }
     let spec = AppSpec {
         min_size: Some((400.0, 480.0)),
-        scenes: &[("inbox", Pipit::examples), ("new", Pipit::compose)],
+        scenes: &[
+            ("inbox", Pipit::examples),
+            ("new", Pipit::compose),
+            ("message", Pipit::preview_message),
+            ("review", |s| {
+                s.preview_message();
+                s.review();
+            }),
+        ],
         ..AppSpec::new("Pipit", (480.0, 610.0), Pipit::default, ui::view)
     };
     if args.iter().any(|arg| {
@@ -147,6 +220,35 @@ mod tests {
         click(&mut rt, "Done");
         click(&mut rt, "done-1");
         assert_eq!(rt.state.inbox.list(Filter::Waiting).count(), 1);
+    }
+
+    #[test]
+    fn message_requires_review_and_respects_sender() {
+        let mut rt = runtime();
+        click(&mut rt, "message");
+        click(&mut rt, "sent");
+        click(&mut rt, "message-body");
+        rt.paste("Could you check the venue?".to_owned());
+        rt.frame(0.01);
+        click(&mut rt, "review");
+        assert!(rt.state.inbox.is_empty());
+        assert_eq!(rt.state.draft.as_ref().unwrap().owner, Owner::Them);
+        click(&mut rt, "save");
+        let item = rt.state.inbox.list(Filter::Waiting).next().unwrap();
+        assert_eq!(item.source, "Could you check the venue?");
+        assert_eq!(item.title, "Check the venue");
+    }
+
+    #[test]
+    fn cancelled_review_cannot_overwrite_a_later_message() {
+        let mut state = Pipit::default();
+        state.preview_message();
+        state.message.as_mut().unwrap().pending = Some(7);
+        state.receive(6, None);
+        assert!(state.draft.is_none());
+        state.message = None;
+        state.receive(7, None);
+        assert!(state.draft.is_none());
     }
 
     #[test]
