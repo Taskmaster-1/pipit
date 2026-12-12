@@ -206,7 +206,7 @@ fn item_view(item: &Item, open: bool) -> El {
             true,
             move |s| {
                 s.inbox.set_done(id, !done);
-                s.sync_notch();
+                s.changed();
                 s.expanded = None;
             },
         );
@@ -453,14 +453,72 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
     } else {
         page.child(filters(s)).child(list(s))
     };
-    page.child(copy(
-        if s.example {
-            "Sample inbox   ·   Changes last until you quit"
+    page.child(footer(s))
+}
+
+fn footer(s: &Pinkywing) -> El {
+    let status =
+        |label: &str, color: &str| copy(label, 12.0, 465.0, color).wrap().shrink().grow(1.0);
+    let bar = row().w_full().center_y().gap(6.0);
+    if s.example {
+        let bar = bar.child(status("Sample inbox  ·  Temporary", SOFT));
+        return if s.message.is_none() && s.draft.is_none() {
+            bar.child(button(
+                "exit-sample",
+                "Clear sample",
+                false,
+                Pinkywing::leave_sample,
+            ))
         } else {
-            "On this Mac   ·   Changes last until you quit"
-        },
-        12.0,
-        450.0,
-        SOFT,
-    ))
+            bar
+        };
+    }
+    if s.locked {
+        return bar.child(status("Saved inbox unavailable. Changes are temporary. Check Keychain access or close other copies and restart.", "#924130"));
+    }
+    if s.store.is_some() {
+        if s.confirm_disable {
+            let hint = if s.remove_failed {
+                "Couldn’t remove the saved file. Try again."
+            } else {
+                "Remove the saved file? Your inbox will stay open until you quit."
+            };
+            return col()
+                .gap(5.0)
+                .child(copy(hint, 12.0, 480.0, "#924130").wrap())
+                .child(
+                    bar.child(button("cancel-disable", "Cancel", false, |s| {
+                        s.confirm_disable = false;
+                        s.remove_failed = false;
+                    }))
+                    .child(button(
+                        "remove",
+                        "Remove saved file",
+                        false,
+                        Pinkywing::disable_storage,
+                    )),
+                );
+        }
+        return if s.unsaved {
+            bar.child(status("Changes not saved. Keep the app open.", "#924130"))
+                .child(button("retry", "Retry save", false, Pinkywing::changed))
+        } else {
+            bar.child(status("Inbox encrypted on this Mac", FOREST))
+                .child(button("disable", "Stop saving", false, |s| {
+                    s.confirm_disable = true
+                }))
+        };
+    }
+    let label = if s.unsaved {
+        "Couldn’t enable saving. Changes are temporary."
+    } else {
+        "Changes last until you quit"
+    };
+    bar.child(status(label, if s.unsaved { "#924130" } else { SOFT }))
+        .child(button(
+            "store",
+            "Enable local saving",
+            false,
+            Pinkywing::enable_storage,
+        ))
 }

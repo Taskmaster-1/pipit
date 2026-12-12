@@ -2,6 +2,7 @@
 
 mod inbox;
 mod notch;
+mod storage;
 mod suggest;
 mod ui;
 
@@ -32,6 +33,11 @@ struct Pinkywing {
     expanded: Option<usize>,
     draft: Option<Draft>,
     example: bool,
+    store: Option<storage::Store>,
+    unsaved: bool,
+    locked: bool,
+    confirm_disable: bool,
+    remove_failed: bool,
     message: Option<Message>,
     request: u64,
     handle: Option<AppHandle<Pinkywing>>,
@@ -39,7 +45,67 @@ struct Pinkywing {
 }
 
 impl Pinkywing {
+    fn live() -> Self {
+        let mut state = Self::default();
+        match storage::Store::restore() {
+            Ok(Some((store, inbox))) => {
+                state.store = Some(store);
+                state.inbox = inbox;
+                state.select(Filter::Mine);
+            }
+            Ok(None) => {}
+            Err(()) => state.locked = true,
+        }
+        state
+    }
+
+    fn enable_storage(&mut self) {
+        if self.handle.is_none() || self.example || self.locked || self.store.is_some() {
+            return;
+        }
+        match storage::Store::enable(&self.inbox) {
+            Ok(store) => {
+                self.store = Some(store);
+                self.unsaved = false;
+            }
+            Err(()) => self.unsaved = true,
+        }
+    }
+
+    fn disable_storage(&mut self) {
+        if !self.confirm_disable || self.example {
+            return;
+        }
+        let Some(store) = &self.store else { return };
+        self.remove_failed = store.remove_snapshot().is_err();
+        if !self.remove_failed {
+            self.store = None;
+            self.confirm_disable = false;
+            self.unsaved = false;
+        }
+    }
+
+    fn changed(&mut self) {
+        self.sync_notch();
+        if !self.example
+            && let Some(store) = &self.store
+        {
+            self.unsaved = store.save(&self.inbox).is_err();
+        }
+    }
+
+    fn leave_sample(&mut self) {
+        if !self.example {
+            return;
+        }
+        self.inbox = Inbox::default();
+        self.example = false;
+        self.select(Filter::Mine);
+        self.sync_notch();
+    }
+
     fn examples(&mut self) {
+        self.confirm_disable = false;
         self.inbox = Inbox::examples();
         self.example = true;
         self.select(Filter::Mine);
@@ -136,7 +202,7 @@ impl Pinkywing {
         };
         self.expanded = Some(id);
         self.draft = None;
-        self.sync_notch();
+        self.changed();
     }
 }
 
@@ -178,7 +244,11 @@ fn main() {
     }) {
         rune::run(spec);
     } else {
-        notch::run(rune::App::new(spec));
+        let mut app = rune::App::new(spec);
+        if args.len() == 1 || args.iter().skip(1).all(|a| a.starts_with("-psn_")) {
+            app = app.init(Pinkywing::live);
+        }
+        notch::run(app);
     }
 }
 
