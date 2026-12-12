@@ -2,6 +2,7 @@
 
 mod capture;
 mod inbox;
+mod links;
 mod notch;
 mod storage;
 mod suggest;
@@ -17,6 +18,7 @@ struct Message {
     direction: Option<Direction>,
     channel: Option<Channel>,
     problem: Option<capture::Failure>,
+    offer: Option<links::Offer>,
     pending: Option<u64>,
 }
 
@@ -26,6 +28,7 @@ struct Draft {
     contact: TextEdit,
     source: TextEdit,
     owner: Owner,
+    direction: Option<Direction>,
     channel: Option<Channel>,
     review: Option<&'static str>,
 }
@@ -147,7 +150,8 @@ impl Pinkywing {
         });
     }
 
-    fn review(&mut self) {
+    fn draft_new(&mut self) {
+        self.back_to_message();
         let Some(msg) = &mut self.message else { return };
         if msg.pending.is_some() || msg.source.text.trim().is_empty() {
             return;
@@ -179,6 +183,7 @@ impl Pinkywing {
         let mut draft = Draft {
             source: message.source,
             channel: message.channel,
+            direction: message.direction,
             ..Default::default()
         };
         if let Some(answer) = answer {
@@ -211,6 +216,7 @@ impl Pinkywing {
             &d.source.text,
             d.owner,
             d.channel,
+            d.direction,
         ) else {
             return;
         };
@@ -240,6 +246,7 @@ fn main() {
             ("new", Pinkywing::compose),
             ("message", Pinkywing::preview_message),
             ("selection", Pinkywing::preview_selection),
+            ("reply", Pinkywing::preview_reply),
             ("permission", Pinkywing::preview_permission),
             ("review", |s| {
                 s.preview_message();
@@ -349,6 +356,57 @@ mod tests {
         assert!(item.source.contains("Monday"));
         let old = serde_json::to_vec(&Inbox::examples()).unwrap();
         assert!(serde_json::from_slice::<Inbox>(&old).is_ok());
+    }
+
+    #[test]
+    fn preview_needs_a_click_and_reopening_removes_the_link() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.preview_reply());
+        rt.frame(0.01);
+        assert!(rt.find("reply-quote").is_some());
+        assert!(!rt.state.inbox.get(4).unwrap().done);
+        click(&mut rt, "back");
+        assert!(rt.state.inbox.get(4).unwrap().reply.is_none());
+        click(&mut rt, "review");
+        click(&mut rt, "confirm-offer");
+        assert_eq!(rt.state.filter, Filter::Done);
+        let saved = serde_json::to_vec(&rt.state.inbox).unwrap();
+        let restored: Inbox = serde_json::from_slice(&saved).unwrap();
+        let item = restored.get(4).unwrap();
+        assert!(item.done);
+        assert!(item.reply.as_ref().unwrap().contains("delivery dates"));
+        click(&mut rt, "done-4");
+        let item = rt.state.inbox.get(4).unwrap();
+        assert!(!item.done && item.reply.is_none());
+        assert!(item.source.contains("Friday"));
+    }
+
+    #[test]
+    fn duplicate_can_be_viewed_or_saved_separately() {
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.inbox.add(
+                "Review the report",
+                "Ali",
+                "Can you review the report?",
+                Owner::Me,
+            );
+            s.start_message();
+            s.message.as_mut().unwrap().source = TextEdit::new("Can you review the report?");
+            s.review();
+        });
+        rt.frame(0.01);
+        click(&mut rt, "confirm-offer");
+        assert_eq!(rt.state.expanded, Some(0));
+        assert_eq!(rt.state.inbox.list(Filter::Mine).count(), 1);
+        click(&mut rt, "message");
+        click(&mut rt, "message-body");
+        rt.paste("Can you review the report?".to_owned());
+        rt.frame(0.01);
+        click(&mut rt, "review");
+        click(&mut rt, "separate");
+        click(&mut rt, "save");
+        assert_eq!(rt.state.inbox.list(Filter::Mine).count(), 2);
     }
 
     #[test]
