@@ -1,6 +1,7 @@
 #![forbid(unsafe_code)]
 
 mod inbox;
+mod notch;
 mod ui;
 
 use inbox::{Filter, Inbox, Owner};
@@ -21,6 +22,7 @@ struct Pipit {
     expanded: Option<usize>,
     draft: Option<Draft>,
     example: bool,
+    overlay: Option<rune::OverlayHandle<notch::Notch>>,
 }
 
 impl Pipit {
@@ -28,6 +30,14 @@ impl Pipit {
         self.inbox = Inbox::examples();
         self.example = true;
         self.select(Filter::Mine);
+        self.sync_notch();
+    }
+
+    fn sync_notch(&self) {
+        if let Some(handle) = &self.overlay {
+            let counts = notch::Counts::from(&self.inbox);
+            handle.update(move |s, _| s.counts = counts);
+        }
     }
 
     fn select(&mut self, filter: Filter) {
@@ -61,15 +71,42 @@ impl Pipit {
         };
         self.expanded = Some(id);
         self.draft = None;
+        self.sync_notch();
     }
 }
 
 fn main() {
-    rune::run(AppSpec {
+    let args: Vec<_> = std::env::args().collect();
+    if args
+        .windows(2)
+        .any(|pair| pair[0] == "--scene" && matches!(pair[1].as_str(), "notch" | "peek"))
+    {
+        return notch::preview();
+    }
+    let spec = AppSpec {
         min_size: Some((400.0, 480.0)),
         scenes: &[("inbox", Pipit::examples), ("new", Pipit::compose)],
         ..AppSpec::new("Pipit", (480.0, 610.0), Pipit::default, ui::view)
-    });
+    };
+    if args.iter().any(|arg| {
+        matches!(
+            arg.as_str(),
+            "--snap"
+                | "--tree"
+                | "--script"
+                | "--list-scenes"
+                | "--list-windows"
+                | "--trace"
+                | "--strip"
+                | "--video"
+                | "--html"
+                | "--desktop"
+        )
+    }) {
+        rune::run(spec);
+    } else {
+        notch::run(rune::App::new(spec));
+    }
 }
 
 #[cfg(test)]
