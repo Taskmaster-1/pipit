@@ -1,5 +1,6 @@
 use crate::inbox::{Channel, Filter, Item, Owner};
 use crate::links::Offer;
+use crate::reminders::{self, When};
 use crate::{Draft, Message, Pinkywing, suggest::Direction};
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Spring, TextEdit, TextStyle, Transition, col, el, icon, row,
@@ -120,13 +121,56 @@ fn filters(s: &Pinkywing) -> El {
     tabs
 }
 
-fn item_view(item: &Item, open: bool) -> El {
+fn reminder_choices(item: &Item) -> El {
+    let id = item.id;
+    let now = chrono::Local::now();
+    let mut choices = row()
+        .gap(5.0)
+        .child(button(
+            &format!("hour-{id}"),
+            "In 1 hour",
+            false,
+            move |s| s.remind(id, Some(When::Hour)),
+        ))
+        .child(button(
+            &format!("morning-{id}"),
+            "Tomorrow 9 AM",
+            false,
+            move |s| s.remind(id, Some(When::Tomorrow)),
+        ));
+    if item.reminder.is_some() {
+        choices = choices.child(button(&format!("clear-{id}"), "Clear", false, move |s| {
+            s.remind(id, None)
+        }));
+    }
+    let mut menu = col().key(format!("choices-{id}")).gap(7.0).child(choices);
+    if let Some(hint) = When::weekday_hint(item, now)
+        && let Some(at) = hint.at(now)
+        && item.reminder.is_none()
+    {
+        menu = menu.child(row().child(button(
+            &format!("hint-{id}"),
+            &format!("By {}  ↗", reminders::label(at)),
+            false,
+            move |s| s.remind(id, Some(hint)),
+        )));
+    }
+    menu
+}
+
+fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
     let id = item.id;
     let done = item.done;
     let who = if item.contact.is_empty() {
         "Personal"
     } else {
         &item.contact
+    };
+    let due = item.reminder.is_some_and(|at| at <= now);
+    let caption = match item.reminder {
+        Some(_) if due => format!("{who}   ·   Reminder due"),
+        Some(at) => format!("{who}   ·   {}", reminders::label(at)),
+        None => who.to_string(),
     };
     let initials: String = who
         .split_whitespace()
@@ -151,7 +195,10 @@ fn item_view(item: &Item, open: bool) -> El {
         .padding(15.0)
         .radius(15.0)
         .hover(c(PAPER))
-        .on_press(move |s: &mut Pinkywing| s.expanded = (!open).then_some(id))
+        .on_press(move |s: &mut Pinkywing| {
+            s.expanded = (!open).then_some(id);
+            s.reminder_for = None;
+        })
         .child(avatar)
         .child(
             col()
@@ -159,7 +206,7 @@ fn item_view(item: &Item, open: bool) -> El {
                 .shrink()
                 .min_w(0.0)
                 .gap(4.0)
-                .child(copy(who, 12.0, 520.0, SOFT).truncate())
+                .child(copy(caption, 12.0, 520.0, if due { "#935918" } else { SOFT }).truncate())
                 .child(
                     copy(&item.title, 15.0, 620.0, INK)
                         .wrap()
@@ -177,7 +224,16 @@ fn item_view(item: &Item, open: bool) -> El {
         .w_full()
         .radius(16.0)
         .fill(Color::WHITE)
-        .border(1.0, c(if open { "#A8C7B8" } else { LINE }))
+        .border(
+            1.0,
+            c(if due {
+                "#EDBF69"
+            } else if open {
+                "#A8C7B8"
+            } else {
+                LINE
+            }),
+        )
         .motion(SPRING)
         .transition(Transition::opacity())
         .child(toggle);
@@ -232,33 +288,42 @@ fn item_view(item: &Item, open: bool) -> El {
                 s.expanded = None;
             },
         );
+        let reminder = if done {
+            copy("Completed", 12.0, 520.0, SOFT)
+        } else {
+            let title = if choosing {
+                "Hide options"
+            } else if due {
+                "Snooze"
+            } else if item.reminder.is_some() {
+                "Change reminder"
+            } else {
+                "Remind me"
+            };
+            button(&format!("remind-{id}"), title, false, move |s| {
+                s.reminder_for = (!choosing).then_some(id);
+            })
+        };
         body = body.child(
             row()
                 .w_full()
                 .center_y()
                 .justify_between()
-                .child(copy(
-                    if done {
-                        "Completed"
-                    } else if item.owner == Owner::Me {
-                        "Your turn"
-                    } else {
-                        "Their turn"
-                    },
-                    12.0,
-                    520.0,
-                    SOFT,
-                ))
+                .child(reminder)
                 .child(action),
         );
+        if choosing && !done {
+            body = body.child(reminder_choices(item));
+        }
         card = card.child(body);
     }
     card
 }
 
 fn list(s: &Pinkywing) -> El {
-    let mut items = s.inbox.list(s.filter).peekable();
-    if items.peek().is_none() {
+    let now = reminders::now();
+    let mut items: Vec<_> = s.inbox.list(s.filter).collect();
+    if items.is_empty() {
         let (title, hint) = match s.filter {
             Filter::Mine => (
                 "Nothing on your plate",
@@ -291,12 +356,21 @@ fn list(s: &Pinkywing) -> El {
         }
         return empty;
     }
+    items.sort_by_key(|item| match item.reminder {
+        Some(at) if at <= now => (at, item.id),
+        _ => (i64::MAX, 0),
+    });
     let mut list = col()
-        .key(format!("list-{}", s.filter.name()))
+        .key(format!("list-{}-{}", s.filter.name(), items[0].id))
         .w_full()
         .gap(10.0);
     for item in items {
-        list = list.child(item_view(item, s.expanded == Some(item.id)));
+        list = list.child(item_view(
+            item,
+            s.expanded == Some(item.id),
+            s.reminder_for == Some(item.id),
+            now,
+        ));
     }
     list.scroll(ScrollSpec::default())
         .min_h(0.0)
@@ -611,6 +685,43 @@ fn form(d: &Draft) -> El {
 
 pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
     let offer = s.message.as_ref().and_then(|m| m.offer);
+    let mut title = row().w_full().center_y().justify_between().child(
+        text(if matches!(offer, Some(Offer::Completion(_))) {
+            "Does this finish it?"
+        } else if offer.is_some() {
+            "Already tracking this?"
+        } else if s.message.is_some() {
+            "From a message"
+        } else if s.draft.as_ref().is_some_and(|d| d.review.is_some()) {
+            "Review commitment"
+        } else if s.draft.is_some() {
+            "New commitment"
+        } else {
+            "Commitments"
+        })
+        .font(TextStyle::new(28.0, 680.0).tracking(-0.9))
+        .color(c(INK)),
+    );
+    if s.draft.is_none() && s.message.is_none() {
+        let count = s.inbox.due(reminders::now()).count();
+        if count > 0 {
+            title = title.child(
+                row()
+                    .key("due")
+                    .role("button")
+                    .focusable(true)
+                    .label(format!("Review {count} due reminders"))
+                    .center()
+                    .h(29.0)
+                    .px(12.0)
+                    .radius(15.0)
+                    .fill(c("#FFE4A9"))
+                    .hover(c("#F5CD80"))
+                    .on_press(Pinkywing::open_due)
+                    .child(copy(format!("{count} due  ↗"), 12.5, 620.0, "#724311")),
+            );
+        }
+    }
     let page = col()
         .w_full()
         .h_full()
@@ -618,23 +729,7 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         .padding(23.0)
         .gap(17.0)
         .child(heading(s))
-        .child(
-            text(if matches!(offer, Some(Offer::Completion(_))) {
-                "Does this finish it?"
-            } else if offer.is_some() {
-                "Already tracking this?"
-            } else if s.message.is_some() {
-                "From a message"
-            } else if s.draft.as_ref().is_some_and(|d| d.review.is_some()) {
-                "Review commitment"
-            } else if s.draft.is_some() {
-                "New commitment"
-            } else {
-                "Commitments"
-            })
-            .font(TextStyle::new(28.0, 680.0).tracking(-0.9))
-            .color(c(INK)),
-        );
+        .child(title);
     let page = if s.capture_blocked && (s.example || s.message.is_some() || s.draft.is_some()) {
         page.child(
             row()

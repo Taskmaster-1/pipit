@@ -65,6 +65,8 @@ pub struct Item {
     pub direction: Option<Direction>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reply: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reminder: Option<i64>,
 }
 
 impl Item {
@@ -122,6 +124,7 @@ impl Inbox {
             channel,
             direction,
             reply: None,
+            reminder: None,
         });
         Some(id)
     }
@@ -130,9 +133,18 @@ impl Inbox {
         self.items.get(id)
     }
 
+    pub fn set_reminder(&mut self, id: usize, at: Option<i64>) {
+        if let Some(item) = self.items.get_mut(id)
+            && !item.done
+        {
+            item.reminder = at;
+        }
+    }
+
     pub fn resolve(&mut self, id: usize, reply: &str) {
         if let Some(item) = self.items.get_mut(id) {
             item.done = true;
+            item.reminder = None;
             item.reply = Some(reply.trim().to_string());
         }
     }
@@ -140,6 +152,7 @@ impl Inbox {
     pub fn set_done(&mut self, id: usize, done: bool) {
         if let Some(item) = self.items.get_mut(id) {
             item.done = done;
+            item.reminder = None;
             if !done {
                 item.reply = None;
             }

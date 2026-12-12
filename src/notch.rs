@@ -16,13 +16,15 @@ const INK: &str = "#050706";
 pub struct Counts {
     mine: usize,
     waiting: usize,
+    due: usize,
 }
 
-impl From<&Inbox> for Counts {
-    fn from(inbox: &Inbox) -> Self {
+impl Counts {
+    pub fn at(inbox: &Inbox, now: i64) -> Self {
         Self {
             mine: inbox.list(Filter::Mine).count(),
             waiting: inbox.list(Filter::Waiting).count(),
+            due: inbox.due(now).count(),
         }
     }
 }
@@ -85,6 +87,13 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
     let top = if s.cutout.height > 0.0 { 0.0 } else { radius };
     let corners = [top, top, radius, radius];
     let total = s.counts.mine + s.counts.waiting;
+    let alert = s.counts.due > 0;
+    let accent = if alert { "#FFD37F" } else { MINT };
+    let action = if alert {
+        format!("{} due  ↗", badge(s.counts.due))
+    } else {
+        "Open inbox  ↗".to_string()
+    };
     let header = row()
         .key("wings")
         .w_full()
@@ -98,13 +107,18 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
                 .rotate(if s.expanded { -0.18 } else { 0.0 })
                 .motion(Spring::new(0.32, 0.19)),
         )
-        .child(copy(badge(total), 14.0, 650.0, "#FFFFFF"));
+        .child(copy(
+            badge(total),
+            14.0,
+            650.0,
+            if alert { accent } else { "#FFFFFF" },
+        ));
     let mut panel = col()
         .key("notch")
         .role("button")
         .label(format!(
-            "Open Pinkywing. I owe {}. Waiting for {}.",
-            s.counts.mine, s.counts.waiting
+            "Open Pinkywing. I owe {}. Waiting for {}. {} reminders due.",
+            s.counts.mine, s.counts.waiting, s.counts.due
         ))
         .size(
             if s.expanded { width.max(322.0) } else { width },
@@ -119,6 +133,9 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
         .hover_delays(Duration::from_millis(100), Duration::from_millis(170))
         .on_press(|s: &mut Notch| {
             if let Some(app) = &s.app {
+                if s.counts.due > 0 {
+                    app.update(|s, _| s.open_due());
+                }
                 app.open();
             }
         })
@@ -150,9 +167,9 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
                         .h(30.0)
                         .px(12.0)
                         .radius(15.0)
-                        .fill(c(MINT))
+                        .fill(c(accent))
                         .center()
-                        .child(copy("Open inbox  ↗", 12.5, 650.0, INK)),
+                        .child(copy(action, 12.5, 650.0, INK)),
                 ),
         );
     }
@@ -198,6 +215,7 @@ pub fn run(mut app: App<Pinkywing>) {
     let handle = overlay.clone();
     let main = app.handle();
     app.handle().update(move |s, _| {
+        s.timer = Some(crate::reminders::timer(main.clone()));
         s.handle = Some(main);
         s.overlay = Some(handle);
         s.sync_notch();
@@ -248,9 +266,24 @@ pub fn run(mut app: App<Pinkywing>) {
         assert!(tray.is_ok(), "Could not create the Pinkywing menu");
         let quit = app.handle();
         let probe = overlay.clone();
-        app = app.windowless().args(Vec::new());
+        app = app.windowless().args(Vec::new()).init(|| {
+            let mut state = Pinkywing::default();
+            state.examples();
+            state
+                .inbox
+                .set_reminder(4, Some(crate::reminders::now() + 2));
+            state
+        });
+        let (result, observed) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_secs(2));
+            std::thread::sleep(Duration::from_secs(3));
+            let (send, receive) = std::sync::mpsc::channel();
+            probe.update(move |s, _| {
+                let _ = send.send(s.counts.due);
+            });
+            let due = receive.recv_timeout(Duration::from_secs(2)).ok();
+            let _ = result.send(due);
+            eprintln!("Synthetic reminders due on notch: {due:?}");
             eprintln!(
                 "Native overlay {:?}, cutout {} x {} points",
                 probe.availability(),
@@ -260,6 +293,7 @@ pub fn run(mut app: App<Pinkywing>) {
             quit.quit();
         });
         app.run();
+        assert_eq!(observed.recv().unwrap(), Some(1));
         return;
     }
     app.run();
@@ -268,7 +302,14 @@ pub fn run(mut app: App<Pinkywing>) {
 
 pub fn preview() {
     rune::run(AppSpec::<Notch> {
-        scenes: &[("notch", |_| {}), ("peek", |s| s.expanded = true)],
+        scenes: &[
+            ("notch", |_| {}),
+            ("peek", |s| s.expanded = true),
+            ("alert", |s| {
+                s.expanded = true;
+                s.counts.due = 1;
+            }),
+        ],
         ..AppSpec::new(
             "Notch preview",
             SIZE,
@@ -277,7 +318,7 @@ pub fn preview() {
                     width: 182.0,
                     height: 38.0,
                 },
-                counts: Counts::from(&Inbox::examples()),
+                counts: Counts::at(&Inbox::examples(), 0),
                 ..Default::default()
             },
             view,
@@ -293,16 +334,17 @@ mod tests {
     fn count_only_open_items() {
         let mut inbox = Inbox::examples();
         assert_eq!(
-            Counts::from(&inbox),
+            Counts::at(&inbox, 0),
             Counts {
                 mine: 3,
-                waiting: 1
+                waiting: 1,
+                due: 0,
             }
         );
         inbox.set_done(1, true);
-        assert_eq!(Counts::from(&inbox).waiting, 0);
+        assert_eq!(Counts::at(&inbox, 0).waiting, 0);
         inbox.set_done(0, false);
-        assert_eq!(Counts::from(&inbox).mine, 4);
+        assert_eq!(Counts::at(&inbox, 0).mine, 4);
         assert_eq!(badge(200), "99+");
         let _ = tray_icon();
     }
