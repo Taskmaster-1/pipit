@@ -20,7 +20,7 @@ cargo run --locked
 
 Choose **New** to enter a promise, the person and the original message. Use **Waiting** if the other person owes you a reply. Expand a row to review its source, mark it done or reopen it. An empty inbox offers a separate starting point with fictional items.
 
-The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn't monitor the clipboard, read other apps or send messages.
+The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn’t monitor the clipboard or send messages. The optional menu command below reads a selection on demand.
 
 ## Local saving
 
@@ -29,6 +29,16 @@ Enabling local saving writes the current inbox and future changes to `~/Library/
 The next normal launch restores the saved inbox. Keychain may ask for access again after rebuilding this development app. If the file is locked, unreadable or fails authentication, the app leaves it in place and offers a temporary session. An unsuccessful write shows a retry action. The file size limit is 16 MiB.
 
 Choose **Stop saving** and then **Remove saved file** to remove the encrypted snapshot. Your current inbox remains available until you quit. The key stays in Keychain for future use. There is no cloud backup or key recovery service in the app.
+
+## Use a selected chat message
+
+In the bundled app, highlight a single message in Slack or WhatsApp for Mac. While the chat is still in front, open the bird in the menu bar and choose **Use selected message…**. If permission is missing, choose **Request access…** and allow Accessibility in System Settings, then select the message and try again. Paste remains available without access.
+
+Pinkywing checks the front app, the owner of the focused element and whether the field is protected. It asks for the [selected text](https://developer.apple.com/documentation/applicationservices/kaxselectedtextattribute) only. Some chat views do not expose this attribute. There is no simulated copy, screenshot, background scan or automatic permission request. The helper rejects selections over 6,000 UTF-8 bytes. If you switch apps during a read, the result is discarded.
+
+Verify the quote, choose **I received it** or **I sent it**, then review. The original quote and source app travel with the saved item. The command leaves existing drafts and the sample inbox alone.
+
+<img src="docs/selection.png" alt="Choosing the direction of a selected message" width="360">
 
 ## Turn a message into a draft
 
@@ -63,6 +73,7 @@ Closing the window keeps Pinkywing running. Use the bird in the menu bar to reop
 ```sh
 cargo fmt --check
 cargo test --locked
+scripts/test-native
 cargo clippy --locked --all-targets -- -D warnings
 cargo run --locked -- --scene inbox --snap target/inbox.png
 ```

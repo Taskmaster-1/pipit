@@ -1,4 +1,4 @@
-use crate::inbox::{Filter, Item, Owner};
+use crate::inbox::{Channel, Filter, Item, Owner};
 use crate::{Draft, Message, Pinkywing, suggest::Direction};
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Spring, TextEdit, TextStyle, Transition, col, el, icon, row,
@@ -196,7 +196,7 @@ fn item_view(item: &Item, open: bool) -> El {
                     .radius(10.0)
                     .padding(12.0)
                     .gap(5.0)
-                    .child(copy("Original message", 11.5, 600.0, FOREST))
+                    .child(copy(Channel::caption(item.channel), 11.5, 600.0, FOREST))
                     .child(copy(format!("“{}”", item.source), 13.5, 420.0, INK).wrap()),
             );
         }
@@ -321,40 +321,110 @@ fn message_form(m: &Message) -> El {
         ));
     } else {
         let direction = row()
-            .gap(8.0)
+            .self_start()
+            .padding(4.0)
+            .radius(14.0)
+            .fill(c("#E6EAE2"))
+            .gap(4.0)
             .child(button(
                 "received",
                 "I received it",
-                m.direction == Direction::Received,
+                m.direction == Some(Direction::Received),
                 |s| {
-                    s.message.as_mut().unwrap().direction = Direction::Received;
+                    s.message.as_mut().unwrap().direction = Some(Direction::Received);
                 },
             ))
             .child(button(
                 "sent",
                 "I sent it",
-                m.direction == Direction::Sent,
+                m.direction == Some(Direction::Sent),
                 |s| {
-                    s.message.as_mut().unwrap().direction = Direction::Sent;
+                    s.message.as_mut().unwrap().direction = Some(Direction::Sent);
                 },
             ));
-        body = body
-            .child(direction)
-            .child(col().gap(7.0)
-                .child(copy("Original message", 12.5, 600.0, INK))
-                .child(col().w_full().h(128.0).padding(14.0).fill(Color::WHITE)
-                    .radius(12.0).border(1.0, c(LINE))
-                    .child(text_input(&m.source, TextStyle::new(15.0, 420.0))
-                        .key("message-body").label("Original message").w_full().grow(1.0)
-                        .color(c(INK)).placeholder("Paste one message here", c(SOFT))
-                        .on_edit(|s: &mut Pinkywing| &mut s.message.as_mut().unwrap().source)
-                        .on_submit(|s: &mut Pinkywing, _| s.review()))))
-            .child(copy("Only this message is checked. Review the suggestion before adding it to your inbox.", 13.0, 450.0, SOFT).wrap());
+        if let Some(problem) = m.problem {
+            let mut help = col()
+                .gap(8.0)
+                .padding(12.0)
+                .fill(c("#F5EAD9"))
+                .radius(12.0)
+                .child(copy(problem.hint(), 13.0, 510.0, INK).wrap());
+            if problem == crate::capture::Failure::Permission {
+                help = help.child(row().child(button(
+                    "permission",
+                    "Request access…",
+                    false,
+                    Pinkywing::request_permission,
+                )));
+            }
+            body = body.child(help);
+        }
+        if let Some(channel) = m.channel {
+            let quote = col()
+                .key("captured-text")
+                .w_full()
+                .padding(16.0)
+                .gap(9.0)
+                .fill(Color::WHITE)
+                .radius(14.0)
+                .border(1.0, c(LINE))
+                .child(copy(
+                    format!("Selected in {}", channel.label()),
+                    12.5,
+                    640.0,
+                    FOREST,
+                ))
+                .child(copy(&m.source.text, 16.0, 470.0, INK).wrap());
+            body = body
+                .child(quote)
+                .child(copy("Who sent this message?", 13.0, 580.0, INK))
+                .child(direction)
+                .child(
+                    copy(
+                        "You can edit the suggested action before saving.",
+                        13.0,
+                        450.0,
+                        SOFT,
+                    )
+                    .wrap(),
+                );
+        } else {
+            body = body.child(direction).child(
+                col()
+                    .gap(7.0)
+                    .child(copy("Original message", 12.5, 600.0, INK))
+                    .child(
+                        col()
+                            .w_full()
+                            .h(128.0)
+                            .padding(14.0)
+                            .fill(Color::WHITE)
+                            .radius(12.0)
+                            .border(1.0, c(LINE))
+                            .child(
+                                text_input(&m.source, TextStyle::new(15.0, 420.0))
+                                    .key("message-body")
+                                    .label("Original message")
+                                    .w_full()
+                                    .grow(1.0)
+                                    .color(c(INK))
+                                    .placeholder("Paste one message here", c(SOFT))
+                                    .on_edit(|s: &mut Pinkywing| {
+                                        &mut s.message.as_mut().unwrap().source
+                                    })
+                                    .on_submit(|s: &mut Pinkywing, _| s.review()),
+                            ),
+                    ),
+            );
+            if m.problem.is_none() {
+                body = body.child(copy("Or highlight a message in Slack or WhatsApp, then choose Use selected message from the menu bar bird.", 13.0, 450.0, SOFT).wrap());
+            }
+        }
     }
     let mut buttons = row()
         .gap(8.0)
         .child(button("dismiss", "Cancel", false, |s| s.message = None));
-    if m.pending.is_none() && !m.source.text.trim().is_empty() {
+    if m.pending.is_none() && m.direction.is_some() && !m.source.text.trim().is_empty() {
         buttons = buttons.child(button(
             "review",
             "Review suggestion",
@@ -407,7 +477,7 @@ fn form(d: &Draft) -> El {
         .child(if d.review.is_some() {
             col()
                 .gap(6.0)
-                .child(copy("Original message", 12.5, 600.0, INK))
+                .child(copy(Channel::caption(d.channel), 12.5, 600.0, INK))
                 .child(copy(&d.source.text, 13.5, 450.0, SOFT).wrap())
         } else {
             field(
@@ -446,6 +516,32 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
             .font(TextStyle::new(28.0, 680.0).tracking(-0.9))
             .color(c(INK)),
         );
+    let page = if s.capture_blocked && (s.example || s.message.is_some() || s.draft.is_some()) {
+        page.child(
+            row()
+                .w_full()
+                .center_y()
+                .gap(6.0)
+                .child(
+                    copy(
+                        if s.example {
+                            "Clear the sample before capturing a message."
+                        } else {
+                            "Finish this draft before capturing a message."
+                        },
+                        12.5,
+                        520.0,
+                        INK,
+                    )
+                    .wrap()
+                    .shrink()
+                    .grow(1.0),
+                )
+                .child(button("ack", "OK", false, |s| s.capture_blocked = false)),
+        )
+    } else {
+        page
+    };
     let page = if let Some(m) = &s.message {
         page.child(message_form(m))
     } else if let Some(draft) = &s.draft {

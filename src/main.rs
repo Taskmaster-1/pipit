@@ -1,19 +1,22 @@
 #![forbid(unsafe_code)]
 
+mod capture;
 mod inbox;
 mod notch;
 mod storage;
 mod suggest;
 mod ui;
 
-use inbox::{Filter, Inbox, Owner};
+use inbox::{Channel, Filter, Inbox, Owner};
 use rune::{AppHandle, AppSpec, TextEdit};
 use suggest::{Direction, Suggestion};
 
 #[derive(Default)]
 struct Message {
     source: TextEdit,
-    direction: Direction,
+    direction: Option<Direction>,
+    channel: Option<Channel>,
+    problem: Option<capture::Failure>,
     pending: Option<u64>,
 }
 
@@ -23,6 +26,7 @@ struct Draft {
     contact: TextEdit,
     source: TextEdit,
     owner: Owner,
+    channel: Option<Channel>,
     review: Option<&'static str>,
 }
 
@@ -40,6 +44,8 @@ struct Pinkywing {
     remove_failed: bool,
     message: Option<Message>,
     request: u64,
+    capturing: Option<u64>,
+    capture_blocked: bool,
     handle: Option<AppHandle<Pinkywing>>,
     overlay: Option<rune::OverlayHandle<notch::Notch>>,
 }
@@ -105,6 +111,7 @@ impl Pinkywing {
     }
 
     fn examples(&mut self) {
+        self.capture_blocked = false;
         self.confirm_disable = false;
         self.inbox = Inbox::examples();
         self.example = true;
@@ -125,12 +132,17 @@ impl Pinkywing {
     }
 
     fn start_message(&mut self) {
-        self.message = Some(Message::default());
+        self.capture_blocked = false;
+        self.message = Some(Message {
+            direction: Some(Direction::Received),
+            ..Message::default()
+        });
     }
 
     fn preview_message(&mut self) {
         self.message = Some(Message {
             source: TextEdit::new("Could you send the revised quote by Friday?"),
+            direction: Some(Direction::Received),
             ..Message::default()
         });
     }
@@ -140,11 +152,13 @@ impl Pinkywing {
         if msg.pending.is_some() || msg.source.text.trim().is_empty() {
             return;
         }
+        let Some(direction) = msg.direction else {
+            return;
+        };
         self.request += 1;
         let id = self.request;
         msg.pending = Some(id);
         let content = msg.source.text.clone();
-        let direction = msg.direction;
         if let Some(handle) = self.handle.clone() {
             std::thread::spawn(move || {
                 let answer = suggest::suggest(&content, direction, true);
@@ -164,6 +178,7 @@ impl Pinkywing {
         };
         let mut draft = Draft {
             source: message.source,
+            channel: message.channel,
             ..Default::default()
         };
         if let Some(answer) = answer {
@@ -177,6 +192,7 @@ impl Pinkywing {
     }
 
     fn compose(&mut self) {
+        self.capture_blocked = false;
         self.draft = Some(Draft {
             owner: if self.filter == Filter::Waiting {
                 Owner::Them
@@ -189,10 +205,13 @@ impl Pinkywing {
 
     fn save(&mut self) {
         let Some(d) = self.draft.as_ref() else { return };
-        let Some(id) = self
-            .inbox
-            .add(&d.title.text, &d.contact.text, &d.source.text, d.owner)
-        else {
+        let Some(id) = self.inbox.add_from(
+            &d.title.text,
+            &d.contact.text,
+            &d.source.text,
+            d.owner,
+            d.channel,
+        ) else {
             return;
         };
         self.filter = if d.owner == Owner::Me {
@@ -220,6 +239,8 @@ fn main() {
             ("inbox", Pinkywing::examples),
             ("new", Pinkywing::compose),
             ("message", Pinkywing::preview_message),
+            ("selection", Pinkywing::preview_selection),
+            ("permission", Pinkywing::preview_permission),
             ("review", |s| {
                 s.preview_message();
                 s.review();
@@ -307,6 +328,27 @@ mod tests {
         let item = rt.state.inbox.list(Filter::Waiting).next().unwrap();
         assert_eq!(item.source, "Could you check the venue?");
         assert_eq!(item.title, "Check the venue");
+    }
+
+    #[test]
+    fn capture_requires_direction_and_preserves_origin_on_roundtrip() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.preview_selection());
+        rt.frame(0.01);
+        assert!(rt.find("review").is_none());
+        rt.state.review();
+        assert!(rt.state.draft.is_none());
+        click(&mut rt, "received");
+        click(&mut rt, "review");
+        assert!(rt.state.inbox.is_empty());
+        click(&mut rt, "save");
+        let serialized = serde_json::to_vec(&rt.state.inbox).unwrap();
+        let inbox: Inbox = serde_json::from_slice(&serialized).unwrap();
+        let item = inbox.list(Filter::Mine).next().unwrap();
+        assert_eq!(item.channel, Some(Channel::Slack));
+        assert!(item.source.contains("Monday"));
+        let old = serde_json::to_vec(&Inbox::examples()).unwrap();
+        assert!(serde_json::from_slice::<Inbox>(&old).is_ok());
     }
 
     #[test]
