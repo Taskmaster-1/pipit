@@ -24,7 +24,7 @@ The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn
 
 ## Local saving
 
-Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, source app, direction, titles, ownership, completion state and confirmed replies. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
+Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, source app, direction, titles, ownership, completion state, reminder times and confirmed replies. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
 
 The next normal launch restores the saved inbox. Keychain may ask for access again after rebuilding this development app. If the file is locked, unreadable or fails authentication, the app leaves it in place and offers a temporary session. An unsuccessful write shows a retry action. The file size limit is 16 MiB.
 
@@ -78,6 +78,17 @@ Closing the window keeps Pinkywing running. Use the bird in the menu bar to reop
 
 <img src="docs/notch.png" alt="Expanded notch showing counts for both lists" width="438">
 
+## Reminders
+
+Expand an open commitment and choose **Remind me**. Choose an hour from now or 9 AM tomorrow in local time. When a message includes a single weekday such as “by Friday,” Pinkywing can offer that morning’s exact date. It skips elapsed times and duplicate options. Confirm the date before choosing it, especially for an older message.
+
+Due items rise to the top of their lists. An amber count appears in the notch. Click the notch or the due badge to review the oldest reminder, snooze it, clear it or mark the commitment done. Neither snoozing nor clearing resolves the commitment. Completing it cancels the reminder.
+
+The timer runs while Pinkywing is running, even with the inbox closed. There are no system notifications. Enable local saving to restore scheduled reminders and see overdue items after relaunch.
+
+<img src="docs/due.png" alt="An overdue commitment with snooze and clear options" width="360">
+<img src="docs/alert.png" alt="An amber due indicator in the notch" width="360">
+
 ## Verify
 
 ```sh
@@ -90,4 +101,4 @@ cargo run --locked -- --scene inbox --snap target/inbox.png
 
 The tests run without a window. The screenshot command renders a synthetic scene using the GPU. The Rune dependency and its platform patches must stay on the same upstream commit.
 
-Run `cargo run --locked -- --snap target/notch.png --scene peek --scale 2` to render the expanded notch with example counts. For a live Mac smoke test, `cargo run --locked -- --smoke-notch` shows the menu and notch for two seconds, prints the overlay status and detected cutout size, and quits.
+Run `cargo run --locked -- --snap target/notch.png --scene peek --scale 2` to render the expanded notch with example counts. For a live Mac smoke test, `cargo run --locked -- --smoke-notch` shows the menu and notch for about three seconds, checks that a synthetic reminder reaches the overlay without an open inbox, prints the status and cutout size, and quits.

@@ -4,6 +4,7 @@ mod capture;
 mod inbox;
 mod links;
 mod notch;
+mod reminders;
 mod storage;
 mod suggest;
 mod ui;
@@ -38,6 +39,8 @@ struct Pinkywing {
     inbox: Inbox,
     filter: Filter,
     expanded: Option<usize>,
+    reminder_for: Option<usize>,
+    timer: Option<std::sync::mpsc::Sender<Option<i64>>>,
     draft: Option<Draft>,
     example: bool,
     store: Option<storage::Store>,
@@ -123,13 +126,18 @@ impl Pinkywing {
     }
 
     fn sync_notch(&self) {
+        let now = reminders::now();
+        if let Some(timer) = &self.timer {
+            let _ = timer.send(self.inbox.next_alarm(now));
+        }
         if let Some(handle) = &self.overlay {
-            let counts = notch::Counts::from(&self.inbox);
+            let counts = notch::Counts::at(&self.inbox, now);
             handle.update(move |s, _| s.counts = counts);
         }
     }
 
     fn select(&mut self, filter: Filter) {
+        self.reminder_for = None;
         self.filter = filter;
         self.expanded = self.inbox.list(filter).next().map(|item| item.id);
     }
@@ -235,7 +243,7 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args
         .windows(2)
-        .any(|pair| pair[0] == "--scene" && matches!(pair[1].as_str(), "notch" | "peek"))
+        .any(|pair| pair[0] == "--scene" && matches!(pair[1].as_str(), "notch" | "peek" | "alert"))
     {
         return notch::preview();
     }
@@ -247,6 +255,7 @@ fn main() {
             ("message", Pinkywing::preview_message),
             ("selection", Pinkywing::preview_selection),
             ("reply", Pinkywing::preview_reply),
+            ("due", Pinkywing::preview_due),
             ("permission", Pinkywing::preview_permission),
             ("review", |s| {
                 s.preview_message();
@@ -407,6 +416,39 @@ mod tests {
         click(&mut rt, "separate");
         click(&mut rt, "save");
         assert_eq!(rt.state.inbox.list(Filter::Mine).count(), 2);
+    }
+
+    #[test]
+    fn snooze_persists_and_clear_removes_the_reminder() {
+        let mut rt = runtime();
+        rt.update(|s, _| s.preview_due());
+        rt.frame(0.01);
+        assert!(rt.find("due").is_some());
+        click(&mut rt, "hour-4");
+        assert!(rt.find("due").is_none());
+        let restored: Inbox =
+            serde_json::from_slice(&serde_json::to_vec(&rt.state.inbox).unwrap()).unwrap();
+        let at = restored.get(4).unwrap().reminder.unwrap();
+        assert!((3590..=3600).contains(&(at - reminders::now())));
+        click(&mut rt, "remind-4");
+        click(&mut rt, "clear-4");
+        assert_eq!(rt.state.inbox.get(4).unwrap().reminder, None);
+    }
+
+    #[test]
+    fn due_badge_finds_a_waiting_item_and_respects_a_draft() {
+        let mut rt = runtime();
+        rt.update(|s, _| {
+            s.examples();
+            s.inbox.set_reminder(1, Some(reminders::now() - 1));
+        });
+        rt.frame(0.01);
+        click(&mut rt, "due");
+        assert_eq!(rt.state.filter, Filter::Waiting);
+        assert_eq!(rt.state.expanded, Some(1));
+        click(&mut rt, "new");
+        rt.state.open_due();
+        assert!(rt.state.draft.is_some());
     }
 
     #[test]
