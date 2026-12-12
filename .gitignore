@@ -1,0 +1,8 @@
+/target/
+.DS_Store
+.env
+.env.*
+*.sqlite*
+*.db
+*.dmg
+*.app/
