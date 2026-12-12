@@ -30,7 +30,11 @@ On displays without a camera cutout, the control floats below the menu bar. Clos
 
 ## Development
 
-The client uses Rust and [Rune](https://github.com/anomalyco/rune). The repository and Cargo project use the development name `pipit`. Keep fixtures synthetic, keep private conversations out of logs and tests, and require explicit consent before reading from another app.
+Pinkywing is a Rust and [Rune](https://github.com/anomalyco/rune) app for macOS. The repository and Cargo package use the development name `pipit`.
+
+Start with [Contributing](CONTRIBUTING.md) for setup and tests. [Architecture](ARCHITECTURE.md) traces a message through the app, and [AGENTS.md](AGENTS.md) covers work with coding assistants.
+
+[Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Report a vulnerability](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [MIT license](LICENSE)
 
 ## Try the inbox
 
@@ -82,7 +86,7 @@ If a message matches a single existing source after spacing and case are normali
 
 <img src="docs/reply.png" alt="The original quote request and a sent reply awaiting confirmation" width="360">
 
-### Build a local Mac app
+## Build a local Mac app
 
 Use Xcode with the macOS 26 SDK and rustup. The generated bundle is ad hoc signed for development on this Mac.
 
@@ -105,15 +109,17 @@ The timer runs while Pinkywing is running, even with the inbox closed. There are
 
 ## Verify
 
+On a Mac with rustup and Xcode, run the same formatting, Rust tests, Swift selection tests and Clippy checks as the [macOS workflow](.github/workflows/ci.yml).
+
 ```sh
-cargo fmt --check
-cargo test --locked
-scripts/test-native
-cargo clippy --locked --all-targets -- -D warnings
-cargo run --locked -- --scene inbox --snap target/inbox.png
+scripts/check
 ```
 
-The tests run without a window. The screenshot command renders a synthetic scene using the GPU. The Rune dependency and its platform patches must stay on the same upstream commit.
+The tests run without a window. To capture a synthetic inbox with the GPU, run this command.
+
+```sh
+cargo run --locked -- --scene inbox --snap target/inbox.png
+```
 
 Render each notch state on a transparent background with sample counts.
 

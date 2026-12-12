@@ -1,0 +1,37 @@
+name: Bug report
+description: Report unexpected behavior in Pinkywing.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This report is public. Use fictional messages and remove personal details.
+        [Report security or privacy issues privately](https://github.com/Taskmaster-1/pipit/security/advisories/new).
+  - type: input
+    id: version
+    attributes:
+      label: macOS version and Pinkywing version or commit
+      placeholder: macOS 26, commit 7c98fe3
+    validations:
+      required: true
+  - type: dropdown
+    id: build
+    attributes:
+      label: How did you run Pinkywing?
+      options:
+        - Pinkywing.app
+        - cargo run
+        - Other or unsure
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start with the sample inbox if possible. For a notch issue, include the display type and camera cutout.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What did you expect, and what happened?
+      description: Please leave out real messages, contact names, local file paths and raw logs.
+    validations:
+      required: true
