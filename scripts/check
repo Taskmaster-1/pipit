@@ -1,0 +1,15 @@
+#!/bin/bash
+# Run the same non-interactive checks locally and on the macOS runner.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Homebrew can install rustup without putting the Cargo proxies on PATH.
+if ! command -v cargo >/dev/null && command -v rustup >/dev/null; then
+    cargo_bin="$(rustup which cargo)"
+    export PATH="$(dirname "$cargo_bin"):$PATH"
+fi
+
+cargo fmt --check
+cargo test --locked
+scripts/test-native
+cargo clippy --locked --all-targets -- -D warnings

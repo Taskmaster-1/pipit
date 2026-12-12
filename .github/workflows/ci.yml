@@ -1,0 +1,30 @@
+name: macOS
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Show Rust and Xcode versions
+        run: |
+          rustup show active-toolchain
+          xcodebuild -version
+      - name: Check formatting, tests and Clippy
+        run: scripts/check
+      - name: Build the app and verify its ad hoc signature
+        run: scripts/build-app

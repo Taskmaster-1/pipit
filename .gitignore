@@ -4,5 +4,6 @@
 .env.*
 *.sqlite*
 *.db
+inbox.enc
 *.dmg
 *.app/
