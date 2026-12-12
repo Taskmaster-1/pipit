@@ -1,5 +1,5 @@
 use crate::inbox::{Filter, Item, Owner};
-use crate::{Draft, Pipit};
+use crate::{Draft, Message, Pipit, suggest::Direction};
 use rune::{
     Color, Cx, El, Icon, ScrollSpec, Spring, TextEdit, TextStyle, Transition, col, el, icon, row,
     text, text_input,
@@ -67,8 +67,15 @@ fn heading(s: &Pipit) -> El {
         .center_y()
         .child(mark)
         .child(copy("Pipit", 21.0, 700.0, INK).grow(1.0));
-    if s.draft.is_none() {
-        header = header.child(button("new", "+  New", true, Pipit::compose));
+    if s.draft.is_none() && s.message.is_none() {
+        header = header
+            .child(button("new", "+ New", false, Pipit::compose))
+            .child(button(
+                "message",
+                "From message",
+                true,
+                Pipit::start_message,
+            ));
     }
     header
 }
@@ -303,6 +310,60 @@ fn field(
     )
 }
 
+fn message_form(m: &Message) -> El {
+    let mut body = col().key("intake").w_full().gap(16.0);
+    if m.pending.is_some() {
+        body = body.child(copy(
+            "Checking this message on your Mac…",
+            14.0,
+            500.0,
+            FOREST,
+        ));
+    } else {
+        let direction = row()
+            .gap(8.0)
+            .child(button(
+                "received",
+                "I received it",
+                m.direction == Direction::Received,
+                |s| {
+                    s.message.as_mut().unwrap().direction = Direction::Received;
+                },
+            ))
+            .child(button(
+                "sent",
+                "I sent it",
+                m.direction == Direction::Sent,
+                |s| {
+                    s.message.as_mut().unwrap().direction = Direction::Sent;
+                },
+            ));
+        body = body
+            .child(direction)
+            .child(col().gap(7.0)
+                .child(copy("Original message", 12.5, 600.0, INK))
+                .child(col().w_full().h(128.0).padding(14.0).fill(Color::WHITE)
+                    .radius(12.0).border(1.0, c(LINE))
+                    .child(text_input(&m.source, TextStyle::new(15.0, 420.0))
+                        .key("message-body").label("Original message").w_full().grow(1.0)
+                        .color(c(INK)).placeholder("Paste one message here", c(SOFT))
+                        .on_edit(|s: &mut Pipit| &mut s.message.as_mut().unwrap().source)
+                        .on_submit(|s: &mut Pipit, _| s.review()))))
+            .child(copy("Only this message is checked. Review the suggestion before adding it to your inbox.", 13.0, 450.0, SOFT).wrap());
+    }
+    let mut buttons = row()
+        .gap(8.0)
+        .child(button("dismiss", "Cancel", false, |s| s.message = None));
+    if m.pending.is_none() && !m.source.text.trim().is_empty() {
+        buttons = buttons.child(button("review", "Review suggestion", true, Pipit::review));
+    }
+    body.child(buttons)
+        .scroll(ScrollSpec::default())
+        .min_h(0.0)
+        .shrink()
+        .grow(1.0)
+}
+
 fn form(d: &Draft) -> El {
     let owners = row()
         .gap(8.0)
@@ -318,10 +379,11 @@ fn form(d: &Draft) -> El {
     if !d.title.text.trim().is_empty() {
         actions = actions.child(button("save", "Save commitment", true, Pipit::save));
     }
-    col()
-        .key("editor")
-        .gap(18.0)
-        .w_full()
+    let mut editor = col().key("editor").gap(14.0).w_full();
+    if let Some(review) = d.review {
+        editor = editor.child(copy(review, 13.0, 510.0, FOREST).wrap());
+    }
+    editor
         .child(owners)
         .child(field(
             "title",
@@ -337,13 +399,20 @@ fn form(d: &Draft) -> El {
             &d.contact,
             |d| &mut d.contact,
         ))
-        .child(field(
-            "source",
-            "Original message (optional)",
-            "Paste the sentence here",
-            &d.source,
-            |d| &mut d.source,
-        ))
+        .child(if d.review.is_some() {
+            col()
+                .gap(6.0)
+                .child(copy("Original message", 12.5, 600.0, INK))
+                .child(copy(&d.source.text, 13.5, 450.0, SOFT).wrap())
+        } else {
+            field(
+                "source",
+                "Original message (optional)",
+                "Paste the sentence here",
+                &d.source,
+                |d| &mut d.source,
+            )
+        })
         .child(actions)
         .scroll(ScrollSpec::default())
         .min_h(0.0)
@@ -360,7 +429,11 @@ pub fn view(s: &Pipit, _: &mut Cx<Pipit>) -> El {
         .gap(17.0)
         .child(heading(s))
         .child(
-            text(if s.draft.is_some() {
+            text(if s.message.is_some() {
+                "From a message"
+            } else if s.draft.as_ref().is_some_and(|d| d.review.is_some()) {
+                "Review commitment"
+            } else if s.draft.is_some() {
                 "New commitment"
             } else {
                 "Commitments"
@@ -368,7 +441,9 @@ pub fn view(s: &Pipit, _: &mut Cx<Pipit>) -> El {
             .font(TextStyle::new(28.0, 680.0).tracking(-0.9))
             .color(c(INK)),
         );
-    let page = if let Some(draft) = &s.draft {
+    let page = if let Some(m) = &s.message {
+        page.child(message_form(m))
+    } else if let Some(draft) = &s.draft {
         page.child(form(draft))
     } else {
         page.child(filters(s)).child(list(s))

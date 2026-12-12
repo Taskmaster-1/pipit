@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if ! command -v cargo >/dev/null && command -v rustup >/dev/null; then
+    export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+fi
+flags=
+profile=debug
+if [[ "${1:-}" == "--release" ]]; then
+    profile=release
+    flags=--release
+fi
+cargo build --locked $flags
+app="target/Pipit.app"
+bin="$app/Contents/MacOS"
+mkdir -p "$bin"
+cp "target/$profile/pipit" "$bin/pipit"
+cp native/Info.plist "$app/Contents/Info.plist"
+swiftc -parse-as-library native/Suggest.swift -o "$bin/pipit-suggest" -O -target "$(uname -m)-apple-macos26.0"
+codesign --force --sign - "$app"
+codesign --verify --strict "$app"
+echo "$PWD/$app"

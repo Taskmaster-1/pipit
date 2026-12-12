@@ -191,7 +191,9 @@ pub fn run(mut app: App<Pipit>) {
         },
     );
     let handle = overlay.clone();
+    let main = app.handle();
     app.handle().update(move |s, _| {
+        s.handle = Some(main);
         s.overlay = Some(handle);
         s.sync_notch();
     });
