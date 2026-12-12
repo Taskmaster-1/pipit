@@ -26,7 +26,7 @@ struct Draft {
 }
 
 #[derive(Default)]
-struct Pipit {
+struct Pinkywing {
     inbox: Inbox,
     filter: Filter,
     expanded: Option<usize>,
@@ -34,11 +34,11 @@ struct Pipit {
     example: bool,
     message: Option<Message>,
     request: u64,
-    handle: Option<AppHandle<Pipit>>,
+    handle: Option<AppHandle<Pinkywing>>,
     overlay: Option<rune::OverlayHandle<notch::Notch>>,
 }
 
-impl Pipit {
+impl Pinkywing {
     fn examples(&mut self) {
         self.inbox = Inbox::examples();
         self.example = true;
@@ -151,15 +151,15 @@ fn main() {
     let spec = AppSpec {
         min_size: Some((400.0, 480.0)),
         scenes: &[
-            ("inbox", Pipit::examples),
-            ("new", Pipit::compose),
-            ("message", Pipit::preview_message),
+            ("inbox", Pinkywing::examples),
+            ("new", Pinkywing::compose),
+            ("message", Pinkywing::preview_message),
             ("review", |s| {
                 s.preview_message();
                 s.review();
             }),
         ],
-        ..AppSpec::new("Pipit", (480.0, 610.0), Pipit::default, ui::view)
+        ..AppSpec::new("Pinkywing", (480.0, 610.0), Pinkywing::default, ui::view)
     };
     if args.iter().any(|arg| {
         matches!(
@@ -187,9 +187,9 @@ mod tests {
     use super::*;
     use rune::{Env, Runtime};
 
-    fn runtime() -> Runtime<Pipit> {
+    fn runtime() -> Runtime<Pinkywing> {
         let mut rt = Runtime::new(
-            Pipit::default(),
+            Pinkywing::default(),
             ui::view,
             (480.0, 610.0),
             Env {
@@ -201,7 +201,7 @@ mod tests {
         rt
     }
 
-    fn click(rt: &mut Runtime<Pipit>, key: &str) {
+    fn click(rt: &mut Runtime<Pinkywing>, key: &str) {
         let (x, y) = rt.find(key).unwrap_or_else(|| panic!("missing {key}"));
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
@@ -241,7 +241,7 @@ mod tests {
 
     #[test]
     fn cancelled_review_cannot_overwrite_a_later_message() {
-        let mut state = Pipit::default();
+        let mut state = Pinkywing::default();
         state.preview_message();
         state.message.as_mut().unwrap().pending = Some(7);
         state.receive(6, None);
@@ -253,7 +253,7 @@ mod tests {
 
     #[test]
     fn new_item_starts_in_selected_bucket() {
-        let mut s = Pipit::default();
+        let mut s = Pinkywing::default();
         s.select(Filter::Waiting);
         s.compose();
         s.save();
