@@ -1,0 +1,16 @@
+#!/bin/bash
+# Fetch a pinned SDK into an empty build directory. Never execute an unverified archive.
+set -euo pipefail
+version=2.11.0
+digest=34940e60a4f8a0b1c3bcbb8a6ecc15a0708b55d0b667e9a3bfc732df354bb89e
+file="Sparkle-$version.tar.xz"
+mkdir -p target
+mkdir "$1"
+if [[ ! -f target/$file ]]; then
+    curl --fail --location --retry 3 --proto '=https' \
+        "https://github.com/sparkle-project/Sparkle/releases/download/$version/$file" \
+        -o "$1/$file"
+    mv "$1/$file" "target/$file"
+fi
+echo "$digest  target/$file" | shasum -a 256 -c -
+tar -xJf "target/$file" -C "$1"

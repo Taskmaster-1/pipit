@@ -24,6 +24,13 @@ jobs:
         run: |
           rustup show active-toolchain
           xcodebuild -version
+      - name: Validate release scripts and landing page assets
+        run: |
+          for file in scripts/build-app scripts/package scripts/sparkle scripts/draft-preview; do
+            bash -n "$file"
+          done
+          cmp native/Pinkywing.svg docs/mark.svg
+          python3 scripts/check-site
       - name: Check formatting, tests and Clippy
         run: scripts/check
       - name: Build the app and verify its ad hoc signature

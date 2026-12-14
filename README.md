@@ -6,11 +6,13 @@
 
 Turn a message into a commitment on your Mac. Pinkywing keeps the original request with the task, shows whose turn it is, and lets you check a reply before marking it done.
 
+[Releases](https://github.com/Taskmaster-1/pipit/releases) · [Build on your Mac](#build-a-local-mac-app) · [Package a DMG](RELEASE.md)
+
 [Watch the 36-second walkthrough](docs/pinkywing.mp4?raw=true) · [Watch the 17-second vertical cut](docs/pinkywing-vertical.mp4?raw=true)
 
 [![Pinkywing on a clean Mac desktop with Noor’s request in the inbox and the expanded notch above it](docs/desktop.png)](docs/pinkywing.mp4?raw=true)
 
-*The desktop is staged and all messages are fictional.*
+*The desktop is staged and all messages are fictional. The videos show an earlier preview.*
 
 ## The notch
 
@@ -41,6 +43,8 @@ Start with [Contributing](CONTRIBUTING.md) for setup and tests. [Architecture](A
 ## First launch and settings
 
 Choose a temporary inbox or encrypted local saving, or explore a temporary sample first. Click the bird in the window or choose **Settings** from the menu bar to select a light, dark or system theme, rose, mint or gold feathers, reduced motion, optional sounds, focus mode and quick capture. Settings are independent of local inbox saving.
+
+<img src="docs/welcome.png" alt="Choose an inbox on first launch" width="270"> <img src="docs/settings.png" alt="Settings for the Mac and notch" width="270"> <img src="docs/dark.png" alt="The inbox in dark mode" width="270">
 
 ## Try the inbox
 
@@ -107,11 +111,15 @@ open target/Pinkywing.app
 
 Use `scripts/build-app --release` for an optimized build. Apple Intelligence must be available for the optional model. The plain `cargo run` build uses the local rules only. No message appears in command arguments, log statements or network requests.
 
+For an Apple silicon preview, run `scripts/package --preview`. The [release guide](RELEASE.md) covers the disk image, GitHub prereleases, signing, notarization and optional automatic updates for signed builds.
+
 ## Today and follow-ups
 
 **Today** opens a morning briefing or an evening summary from 5 PM. It lists open items, due reminders and how many you finished today. A waiting item suggests a follow-up after 48 hours or when its reminder is due. Pinkywing only knows about replies you confirm. Older saved items without a creation time need an explicit reminder.
 
 Choose **More** on a commitment to review a local reply template and up to three related items with the same contact name and source. Names can overlap. Check the context before copying a draft to the system clipboard. Pinkywing never sends it.
+
+<img src="docs/briefing.png" alt="The morning briefing lists open commitments and today’s totals" width="360">
 
 ## Reminders
 

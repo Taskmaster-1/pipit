@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="shell" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#235248"/>
+      <stop offset="1" stop-color="#0B2825"/>
+    </linearGradient>
+    <linearGradient id="feathers" x1=".3" y1="0" x2=".58" y2="1">
+      <stop stop-color="#FFF1D7"/>
+      <stop offset=".53" stop-color="#FFB5C1"/>
+      <stop offset="1" stop-color="#F585A6"/>
+    </linearGradient>
+    <linearGradient id="wing" x1=".5" y1="0" x2=".75" y2="1">
+      <stop stop-color="#FFFAF3"/>
+      <stop offset="1" stop-color="#FFD9CF"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="188" fill="url(#shell)" stroke="#1E413A" stroke-width="6"/>
+  <path fill="#041F1D" opacity=".45" d="M215 405L478 485C471 268 709 235 741 400L853 453L745 486Q690 813 309 731L417 652Q268 611 215 405Z"/>
+  <path fill="url(#feathers)" d="M215 385L478 465C471 248 709 215 741 380L853 433L745 466Q690 793 309 711L417 632Q268 591 215 385Z"/>
+  <path fill="#FFDB87" d="M741 380L853 433L745 466Q752 416 741 380Z"/>
+  <path fill="url(#wing)" d="M215 385C263 591 490 701 621 525C510 544 335 429 215 385Z"/>
+  <path fill="#FFFBF4" opacity=".77" d="M309 711L417 632Q467 665 529 655Q459 702 309 711Z"/>
+  <circle cx="650" cy="392" r="33" fill="#112E2A"/>
+  <circle cx="660" cy="382" r="9" fill="#FFF9EA"/>
+</svg>
