@@ -10,7 +10,7 @@ The app asks for Accessibility permission only when you choose **Request accessâ
 
 Rust rules check messages locally. The bundled app may use Appleâ€™s on-device model for an unclear request. Suggestions can be wrong. You choose whether to save a draft or associate a reply with a task.
 
-Anyone looking at your display can see open counts and due status in the notch. Names, titles and messages appear in the inbox. The menu bar lets you hide the notch. Closing the inbox leaves the reminder timer running until you quit Pinkywing.
+Anyone looking at your display can see open counts and due status in the notch. Names, titles and messages appear in the inbox. Focus mode hides the notch without cancelling any reminders. Closing the inbox leaves the reminder timer running until you quit Pinkywing.
 
 ## Local saving
 
