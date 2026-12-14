@@ -25,6 +25,8 @@ struct Message {
 
 #[derive(Default)]
 struct Draft {
+    editing: Option<usize>,
+    owner_locked: bool,
     title: TextEdit,
     contact: TextEdit,
     source: TextEdit,
@@ -37,6 +39,8 @@ struct Draft {
 #[derive(Default)]
 struct Pinkywing {
     inbox: Inbox,
+    query: TextEdit,
+    deleted: Option<inbox::Item>,
     filter: Filter,
     expanded: Option<usize>,
     reminder_for: Option<usize>,
@@ -110,6 +114,8 @@ impl Pinkywing {
         if !self.example {
             return;
         }
+        self.deleted = None;
+        self.query = TextEdit::default();
         self.inbox = Inbox::default();
         self.example = false;
         self.select(Filter::Mine);
@@ -119,6 +125,8 @@ impl Pinkywing {
     fn examples(&mut self) {
         self.capture_blocked = false;
         self.confirm_disable = false;
+        self.deleted = None;
+        self.query = TextEdit::default();
         self.inbox = Inbox::examples();
         self.example = true;
         self.select(Filter::Mine);
@@ -216,8 +224,55 @@ impl Pinkywing {
         });
     }
 
+    fn edit(&mut self, id: usize) {
+        let Some(i) = self.inbox.get(id) else {
+            return;
+        };
+        self.draft = Some(Draft {
+            editing: Some(id),
+            owner_locked: i.reply.is_some(),
+            title: TextEdit::new(i.title.clone()),
+            contact: TextEdit::new(i.contact.clone()),
+            source: TextEdit::new(i.source.clone()),
+            owner: i.owner,
+            channel: i.channel,
+            direction: i.direction,
+            review: Some("The original message stays with this commitment."),
+        });
+    }
+    fn delete(&mut self, id: usize) {
+        if let Some(item) = self.inbox.remove(id) {
+            self.deleted = Some(item);
+            self.select(self.filter);
+            self.changed();
+        }
+    }
+    fn undo_delete(&mut self) {
+        if let Some(item) = self.deleted.take() {
+            let (filter, id) = (item.filter(), item.id);
+            self.inbox.restore_item(item);
+            self.query = TextEdit::default();
+            self.select(filter);
+            self.expanded = Some(id);
+            self.changed();
+        }
+    }
+
     fn save(&mut self) {
         let Some(d) = self.draft.as_ref() else { return };
+        if let Some(id) = d.editing {
+            if let Some(filter) = self
+                .inbox
+                .revise(id, &d.title.text, &d.contact.text, d.owner)
+            {
+                self.query = TextEdit::default();
+                self.select(filter);
+                self.expanded = Some(id);
+                self.draft = None;
+                self.changed();
+            }
+            return;
+        }
         let Some(id) = self.inbox.add_from(
             &d.title.text,
             &d.contact.text,
@@ -228,6 +283,7 @@ impl Pinkywing {
         ) else {
             return;
         };
+        self.query = TextEdit::default();
         self.filter = if d.owner == Owner::Me {
             Filter::Mine
         } else {
@@ -461,6 +517,29 @@ mod tests {
         state.message = None;
         state.receive(7, None);
         assert!(state.draft.is_none());
+    }
+
+    #[test]
+    fn edits_keep_original_and_undo_preserves_ids() {
+        let mut rt = runtime();
+        click(&mut rt, "sample");
+        click(&mut rt, "edit-4");
+        rt.state.draft.as_mut().unwrap().title = TextEdit::new("New title");
+        click(&mut rt, "them");
+        click(&mut rt, "save");
+        assert_eq!(rt.state.filter, Filter::Waiting);
+        assert!(rt.state.inbox.get(4).unwrap().matches("updated QUOTE"));
+        click(&mut rt, "delete-4");
+        assert!(rt.state.inbox.get(4).is_none());
+        let new = rt.state.inbox.add("Another", "", "", Owner::Me).unwrap();
+        assert!(new > 4);
+        click(&mut rt, "undo-delete");
+        assert!(rt.state.inbox.get(4).unwrap().matches("NEW TITLE"));
+        rt.state.inbox.set_done(new, true);
+        assert!(rt.state.inbox.get(new).unwrap().done);
+        rt.state.delete(1);
+        rt.state.leave_sample();
+        assert!(rt.state.deleted.is_none());
     }
 
     #[test]
