@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+mod bird;
 mod capture;
 mod inbox;
 mod links;
@@ -147,7 +148,16 @@ impl Pinkywing {
         }
         if let Some(handle) = &self.overlay {
             let counts = notch::Counts::at(&self.inbox, now);
-            handle.update(move |s, _| s.counts = counts);
+            let still = self.preferences.still;
+            let feather = self.preferences.feather;
+            handle.update(move |s, _| {
+                s.bird.still = still;
+                s.bird.feather = feather;
+                if counts.due > s.counts.due {
+                    s.bird.react(bird::Gesture::Due);
+                }
+                s.counts = counts;
+            });
         }
     }
 

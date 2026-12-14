@@ -145,6 +145,9 @@ impl Pinkywing {
             return;
         }
         self.capture_blocked = false;
+        if result.is_ok() {
+            self.react(crate::bird::Gesture::Capture);
+        }
         self.message = Some(match result {
             Ok(selection) => Message {
                 source: TextEdit::new(selection.text),
