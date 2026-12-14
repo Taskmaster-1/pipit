@@ -25,7 +25,32 @@ static ARROW: Icon = Icon {
     body: r#"<path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>"#,
 };
 
+// Rune builds a complete view synchronously. Scope the semantic palette to
+// that view, so the separate notch always retains its black background.
+thread_local! {static DARK:std::cell::Cell<bool>=const{std::cell::Cell::new(false)};}
+const SURFACE: &str = "#FFFFFF";
+const ON_PRIMARY: &str = "#FEFFFF";
 pub(crate) fn c(code: &str) -> Color {
+    let code = if DARK.get() {
+        match code {
+            INK => "#F1F7F4",
+            FOREST => "#93E0BE",
+            SOFT => "#B9C9C0",
+            LINE => "#394E47",
+            PAPER => "#10221F",
+            SURFACE => "#1C322D",
+            ON_PRIMARY => "#10221F",
+            "#09523F" => "#77C5A3",
+            "#E9ECE5" | "#E6EAE2" => "#223B36",
+            "#E6F4E9" => "#244A3F",
+            "#935918" | "#924130" => "#FFCE90",
+            "#F5EAD9" => "#463621",
+            "#A8C7B8" => "#457363",
+            other => other,
+        }
+    } else {
+        code
+    };
     rune::color::hex(code).unwrap()
 }
 pub(crate) fn copy(value: impl Into<String>, size: f32, weight: f32, color: &str) -> El {
@@ -36,7 +61,7 @@ pub(crate) fn copy(value: impl Into<String>, size: f32, weight: f32, color: &str
 
 fn button(key: &str, name: &str, primary: bool, action: impl Fn(&mut Pinkywing) + 'static) -> El {
     let (bg, fg, hover) = if primary {
-        (FOREST, WHITE, "#09523F")
+        (FOREST, ON_PRIMARY, "#09523F")
     } else {
         (PAPER, INK, LINE)
     };
@@ -60,9 +85,14 @@ fn heading(s: &Pinkywing) -> El {
     let mark = el()
         .size(34.0, 34.0)
         .radius(12.0)
-        .fill(c(INK))
+        .key("settings")
+        .role("button")
+        .label("Settings")
+        .focusable(true)
+        .on_press(Pinkywing::show_settings)
+        .fill(c("#163A33"))
         .center()
-        .child(icon(&BIRD, 26.0).color(c("#FFB7C7")));
+        .child(icon(&BIRD, 26.0).color(c(s.preferences.feather.color())));
     let mut header = row()
         .w_full()
         .gap(10.0)
@@ -103,7 +133,7 @@ fn filters(s: &Pinkywing) -> El {
             .radius(10.0)
             .center()
             .fill(if selected {
-                Color::WHITE
+                c(SURFACE)
             } else {
                 Color::TRANSPARENT
             })
@@ -211,7 +241,7 @@ fn item_view(s: &Pinkywing, item: &Item, open: bool, choosing: bool, now: i64) -
         .radius(18.0)
         .center()
         .fill(c(tint))
-        .child(copy(initials.to_uppercase(), 12.0, 650.0, INK).truncate());
+        .child(copy(initials.to_uppercase(), 12.0, 650.0, "#15342C").truncate());
     let toggle = row()
         .key(format!("expand-{id}"))
         .role("button")
@@ -251,7 +281,7 @@ fn item_view(s: &Pinkywing, item: &Item, open: bool, choosing: bool, now: i64) -
         .key(format!("item-{id}"))
         .w_full()
         .radius(16.0)
-        .fill(Color::WHITE)
+        .fill(c(SURFACE))
         .border(
             1.0,
             c(if due {
@@ -506,7 +536,7 @@ fn field(
             .h(42.0)
             .px(12.0)
             .radius(10.0)
-            .fill(Color::WHITE)
+            .fill(c(SURFACE))
             .border(1.0, c(LINE))
             .child(
                 text_input(edit, TextStyle::new(14.0, 420.0))
@@ -537,7 +567,7 @@ fn offer_view(item: &Item, message: &Message, offer: Offer) -> El {
         .radius(16.0)
         .padding(16.0)
         .border(1.0, c(LINE))
-        .fill(Color::WHITE)
+        .fill(c(SURFACE))
         .child(copy(context, 12.5, 600.0, FOREST).wrap())
         .child(copy(&item.title, 17.0, 660.0, INK).wrap());
     if !item.source.is_empty() {
@@ -667,7 +697,7 @@ fn message_form(m: &Message) -> El {
                 .w_full()
                 .padding(16.0)
                 .gap(9.0)
-                .fill(Color::WHITE)
+                .fill(c(SURFACE))
                 .radius(14.0)
                 .border(1.0, c(LINE))
                 .child(copy(
@@ -700,7 +730,7 @@ fn message_form(m: &Message) -> El {
                             .w_full()
                             .h(128.0)
                             .padding(14.0)
-                            .fill(Color::WHITE)
+                            .fill(c(SURFACE))
                             .radius(12.0)
                             .border(1.0, c(LINE))
                             .child(
@@ -851,7 +881,7 @@ fn briefing(s: &Pinkywing) -> El {
                 .gap(6.0)
                 .radius(14.0)
                 .padding(14.0)
-                .fill(Color::WHITE)
+                .fill(c(SURFACE))
                 .hover(c(LINE))
                 .role("button")
                 .focusable(true)
@@ -878,7 +908,179 @@ fn briefing(s: &Pinkywing) -> El {
         .grow(1.0)
 }
 
-pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
+pub fn view(s: &Pinkywing, cx: &mut Cx<Pinkywing>) -> El {
+    use crate::settings::Theme;
+    let previous = DARK.replace(match s.preferences.theme {
+        Theme::System => cx.system_dark(),
+        Theme::Light => false,
+        Theme::Dark => true,
+    });
+    cx.reduced_motion(s.preferences.still);
+    let page = if s.settings_open {
+        preferences(s)
+    } else if s.intro && s.draft.is_none() && s.message.is_none() && !s.example {
+        welcome(s)
+    } else {
+        inbox_page(s)
+    };
+    DARK.set(previous);
+    page
+}
+
+fn option(key: &str, label: &str, on: bool, change: impl Fn(&mut Pinkywing) + 'static) -> El {
+    row()
+        .center_y()
+        .w_full()
+        .gap(6.0)
+        .child(copy(label, 14.0, 540.0, INK).grow(1.0).wrap().shrink())
+        .child(button(key, if on { "On" } else { "Off" }, on, change).label(label.to_owned()))
+}
+
+fn preferences(s: &Pinkywing) -> El {
+    use crate::bird::Feather;
+    use crate::settings::Theme;
+    let prefs = &s.preferences;
+    let mut themes = row().gap(5.0);
+    for (name, theme) in [
+        ("System", Theme::System),
+        ("Light", Theme::Light),
+        ("Dark", Theme::Dark),
+    ] {
+        themes = themes.child(button(name, name, prefs.theme == theme, move |s| {
+            s.preferences.theme = theme;
+            s.save_preferences();
+        }));
+    }
+    let mut colors = row().gap(5.0);
+    for (name, color) in [
+        ("Rose", Feather::Rose),
+        ("Mint", Feather::Mint),
+        ("Gold", Feather::Gold),
+    ] {
+        colors = colors.child(button(name, name, prefs.feather == color, move |s| {
+            s.preferences.feather = color;
+            s.save_preferences();
+            s.sync_notch();
+        }));
+    }
+    let group = |name: &str| {
+        col()
+            .w_full()
+            .padding(14.0)
+            .gap(11.0)
+            .radius(15.0)
+            .fill(c(SURFACE))
+            .child(copy(name, 13.0, 640.0, FOREST))
+    };
+    let appearance = group("Appearance")
+        .child(themes)
+        .child(
+            row()
+                .gap(12.0)
+                .center_y()
+                .child(
+                    el().size(37.0, 37.0)
+                        .radius(12.0)
+                        .fill(c("#163A33"))
+                        .center()
+                        .child(icon(&BIRD, 28.0).color(c(prefs.feather.color()))),
+                )
+                .child(colors),
+        )
+        .child(option("still", "Reduce motion", prefs.still, |s| {
+            s.preferences.still = !s.preferences.still;
+            s.save_preferences();
+            s.sync_notch();
+        }))
+        .child(option(
+            "sounds",
+            "Capture and completion sounds",
+            prefs.sounds,
+            |s| {
+                s.preferences.sounds = !s.preferences.sounds;
+                s.save_preferences();
+            },
+        ));
+    let controls = group("On your Mac")
+        .child(option(
+            "focus",
+            "Focus mode",
+            prefs.focus,
+            Pinkywing::toggle_focus,
+        ))
+        .child(option(
+            "quick",
+            "Capture selection with ⌥ Space",
+            s.shortcut.is_some(),
+            Pinkywing::toggle_shortcut,
+        ));
+    let body = col()
+        .w_full()
+        .gap(13.0)
+        .child(appearance)
+        .child(controls)
+        .child(
+            copy(
+                "Focus mode hides the notch and quiets Pinkywing. Reminders keep running.",
+                13.0,
+                450.0,
+                SOFT,
+            )
+            .wrap(),
+        );
+    let page = col()
+        .w_full()
+        .h_full()
+        .padding(22.0)
+        .gap(14.0)
+        .fill(c(PAPER))
+        .child(
+            row()
+                .w_full()
+                .center_y()
+                .child(copy("Settings", 26.0, 680.0, INK).grow(1.0))
+                .child(button("close-settings", "Done", true, |s| {
+                    s.settings_open = false
+                })),
+        )
+        .child(
+            body.scroll(ScrollSpec::default())
+                .min_h(0.0)
+                .shrink()
+                .grow(1.0),
+        );
+    notice(s, page)
+}
+
+fn welcome(s: &Pinkywing) -> El {
+    let page=col().w_full().h_full().fill(c(PAPER)).padding(28.0).gap(16.0)
+        .child(col().w_full().gap(17.0)
+        .child(el().size(68.0,68.0).radius(21.0).fill(c("#163A33")).center().child(icon(&BIRD,51.0).color(c(s.preferences.feather.color()))))
+        .child(copy("Hello, I’m Pinkywing.",28.0,700.0,INK).wrap())
+        .child(copy("Save a promise from a message. Check the notch to see whose turn it is.",16.0,460.0,SOFT).wrap())
+        .child(col().padding(17.0).radius(16.0).gap(10.0).fill(c(SURFACE))
+            .child(copy("Choose what stays",17.0,640.0,INK))
+            .child(copy("Keep an encrypted inbox on this Mac with a key in Keychain, or start a temporary inbox that clears when you quit. You can change this later.",14.0,440.0,SOFT).wrap())
+            .child(row().child(button("save-locally","Enable local saving",true,Pinkywing::enable_storage)))
+            .child(row().child(button("temporary","Continue without saving",false,Pinkywing::finish_intro))))
+        .child(row().child(button("sample","Explore a sample inbox",false,Pinkywing::examples)))
+        .scroll(ScrollSpec::default()).shrink().min_h(0.0).grow(1.0));
+    if s.unsaved {
+        page.child(
+            copy(
+                "Could not save. Check Keychain access or start without saving.",
+                13.0,
+                540.0,
+                INK,
+            )
+            .wrap(),
+        )
+    } else {
+        page
+    }
+}
+
+fn inbox_page(s: &Pinkywing) -> El {
     let offer = s.message.as_ref().and_then(|m| m.offer);
     let mut title = row().w_full().center_y().justify_between().child(
         text(if matches!(offer, Some(Offer::Completion(_))) {
@@ -979,7 +1181,7 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
             .h(35.0)
             .px(10.0)
             .radius(10.0)
-            .fill(Color::WHITE)
+            .fill(c(SURFACE))
             .border(1.0, c(LINE))
             .child(
                 text_input(&s.query, TextStyle::new(13.5, 440.0))
@@ -1009,7 +1211,11 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         }
         page
     };
-    let page = if let Some(message) = s.notice {
+    notice(s, page).child(footer(s))
+}
+
+fn notice(s: &Pinkywing, page: El) -> El {
+    if let Some(message) = s.notice {
         page.child(
             row()
                 .center_y()
@@ -1019,8 +1225,7 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         )
     } else {
         page
-    };
-    page.child(footer(s))
+    }
 }
 
 fn footer(s: &Pinkywing) -> El {

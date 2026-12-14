@@ -157,6 +157,22 @@ impl Bird {
 }
 impl Pinkywing {
     pub fn react(&self, gesture: Gesture) {
+        if self.preferences.sounds
+            && !self.preferences.focus
+            && !self.example
+            && self.handle.is_some()
+        {
+            let tone = match gesture {
+                Gesture::Celebrate => "Glass",
+                Gesture::Capture => "Pop",
+                _ => return,
+            };
+            std::thread::spawn(move || {
+                let _ = std::process::Command::new("/usr/bin/afplay")
+                    .arg(format!("/System/Library/Sounds/{tone}.aiff"))
+                    .status();
+            });
+        }
         if let Some(panel) = &self.overlay {
             panel.update(move |s, _| s.bird.react(gesture));
         }

@@ -3,9 +3,20 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::os::unix::fs::DirBuilderExt;
 
+#[derive(Default, Copy, Clone, Serialize, Deserialize, PartialEq, Debug)]
+pub enum Theme {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Preferences {
+    pub theme: Theme,
+    pub introduced: bool,
+    pub sounds: bool,
     pub shortcut: bool,
     pub focus: bool,
     pub still: bool,
@@ -36,6 +47,14 @@ impl Preferences {
 }
 
 impl Pinkywing {
+    pub fn finish_intro(&mut self) {
+        self.intro = false;
+        self.preferences.introduced = true;
+        self.save_preferences();
+    }
+    pub fn show_settings(&mut self) {
+        self.settings_open = true;
+    }
     pub fn save_preferences(&mut self) {
         if self.handle.is_some() && self.preferences.save().is_err() {
             self.notice = Some("Could not save settings. Changes apply until you quit.");

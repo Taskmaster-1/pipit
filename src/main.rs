@@ -42,6 +42,8 @@ struct Draft {
 #[derive(Default)]
 struct Pinkywing {
     inbox: Inbox,
+    settings_open: bool,
+    intro: bool,
     preferences: settings::Preferences,
     shortcut: Option<rune::ShortcutId>,
     notice: Option<&'static str>,
@@ -82,7 +84,7 @@ impl Pinkywing {
                 state.inbox = inbox;
                 state.select(Filter::Mine);
             }
-            Ok(None) => {}
+            Ok(None) => state.intro = !state.preferences.introduced,
             Err(()) => state.locked = true,
         }
         state
@@ -95,6 +97,7 @@ impl Pinkywing {
         match storage::Store::enable(&self.inbox) {
             Ok(store) => {
                 self.store = Some(store);
+                self.finish_intro();
                 self.unsaved = false;
             }
             Err(()) => self.unsaved = true,
@@ -336,6 +339,12 @@ fn main() {
     let spec = AppSpec {
         min_size: Some((400.0, 480.0)),
         scenes: &[
+            ("settings", Pinkywing::show_settings),
+            ("dark", |s| {
+                s.examples();
+                s.preferences.theme = settings::Theme::Dark;
+            }),
+            ("welcome", |s| s.intro = true),
             ("inbox", Pinkywing::examples),
             ("new", Pinkywing::compose),
             ("message", Pinkywing::preview_message),
@@ -579,6 +588,23 @@ mod tests {
         rt.state.delete(1);
         rt.state.leave_sample();
         assert!(rt.state.deleted.is_none());
+    }
+
+    #[test]
+    fn settings_do_not_replace_a_draft_or_require_saved_messages() {
+        let mut rt = runtime();
+        click(&mut rt, "new");
+        click(&mut rt, "settings");
+        click(&mut rt, "Dark");
+        click(&mut rt, "Mint");
+        click(&mut rt, "still");
+        click(&mut rt, "close-settings");
+        assert!(rt.state.draft.is_some());
+        assert_eq!(rt.state.preferences.theme, settings::Theme::Dark);
+        assert!(rt.state.preferences.still);
+        assert!(rt.state.store.is_none());
+        let old: settings::Preferences = serde_json::from_str("{}").unwrap();
+        assert!(!old.shortcut && !old.sounds);
     }
 
     #[test]
