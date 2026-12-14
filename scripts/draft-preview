@@ -1,0 +1,24 @@
+#!/bin/bash
+# Upload an already verified preview from the current checkout as a private draft.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+repo=Taskmaster-1/pipit
+version=$(plutil -extract CFBundleShortVersionString raw native/Info.plist)
+name="Pinkywing-$version-preview-arm64"
+tag="v$version-preview.${1:?Pass a preview number}"
+[[ $1 =~ ^[1-9][0-9]*$ ]] || { echo "Expected a positive preview number." >&2; exit 1; }
+[[ -z $(git status --porcelain) ]] || { echo "Commit the tested changes first." >&2; exit 1; }
+sha=$(git rev-parse HEAD)
+cd "target/dist/$name"
+shasum -a 256 -c "$name.dmg.sha256"
+hdiutil verify "$name.dmg"
+gh release create "$tag" --repo "$repo" --draft --prerelease --target "$sha" \
+    --title "Pinkywing $version · Developer preview $1" \
+    --notes "For Apple silicon running macOS 26 or later.
+
+Capture a selection with Option Space, review requests and replies, and manage due reminders from the notch. Try the sample inbox before enabling local saving or connecting Mac services.
+
+This development build is ad hoc signed. It has no Apple notarization or automatic updater. macOS may block a downloaded copy. You can build the app from the [corresponding source](https://github.com/$repo/tree/$sha#build-a-local-mac-app).
+
+Verify the downloaded disk image with \`shasum -a 256 -c $name.dmg.sha256\` in the folder containing both files." \
+    "$name.dmg" "$name.dmg.sha256"

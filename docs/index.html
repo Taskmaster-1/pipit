@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf9f2">
+  <title>Pinkywing · A little bird for big promises</title>
+  <meta name="description" content="Keep track of what you owe and who you’re waiting for, right from the notch on your Mac.">
+  <link rel="icon" href="mark.svg">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <header class="wrap">
+    <a class="brand" href="./"><img src="mark.svg" width="52" height="52" alt="">Pinkywing</a>
+    <nav aria-label="Main">
+      <a href="#notch">The notch</a>
+      <a href="#demo">Walkthrough</a>
+      <a href="https://github.com/Taskmaster-1/pipit">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section class="hero wrap">
+      <div>
+        <span class="eyebrow"><i></i> Developer preview for macOS</span>
+        <h1>A little bird for<br><em>big promises.</em></h1>
+        <p>Turn a message into a reminder. See what you owe and who you’re waiting for, right from your Mac’s notch.</p>
+        <div class="buttons">
+          <a class="button" href="https://github.com/Taskmaster-1/pipit/releases">View releases <span aria-hidden="true">↗</span></a>
+          <a class="watch" href="#demo"><span aria-hidden="true">▶</span> Watch 36s</a>
+        </div>
+        <small>Apple silicon · macOS 26 or later · <a href="https://github.com/Taskmaster-1/pipit#build-a-local-mac-app">Build from source</a></small>
+      </div>
+      <a href="desktop.png" aria-label="Open the full Pinkywing desktop screenshot"><img class="desktop" width="2560" height="1680" src="desktop.png" alt="Pinkywing on a Mac with a request for an updated quote open in the inbox"></a>
+    </section>
+
+    <section class="band" id="notch">
+      <div class="wrap">
+        <h2>Just a glance <em>up.</em></h2>
+        <p>Names and messages stay in the inbox. The bird keeps count.</p>
+        <fieldset>
+          <legend>Preview the notch</legend>
+          <input type="radio" name="view" id="compact"><label for="compact">At rest</label>
+          <input type="radio" name="view" id="expanded" checked><label for="expanded">On hover</label>
+          <input type="radio" name="view" id="due"><label for="due">When due</label>
+          <figure class="compact">
+            <img src="notch-compact.png" width="1600" height="354" alt="A pink bird and a count of four">
+            <figcaption>Four open commitments. Click the bird to see your inbox.</figcaption>
+          </figure>
+          <figure class="expanded">
+            <img src="notch.png" width="1600" height="354" alt="Three tasks I owe and one I’m waiting for">
+            <figcaption>Hover to see whose turn it is. Choose a count to open that list.</figcaption>
+          </figure>
+          <figure class="due">
+            <img src="alert.png" width="1600" height="354" alt="A gold bird, one due item, Snooze and Mark done controls">
+            <figcaption>Open the oldest reminder, snooze for an hour or confirm it’s done.</figcaption>
+          </figure>
+        </fieldset>
+      </div>
+    </section>
+    <section class="steps wrap">
+      <h2>From “could you” to <em>“done.”</em></h2>
+      <div class="cards">
+        <article>
+          <h3>Pick a message</h3>
+          <p>Paste a request or enable <kbd>⌥ Space</kbd> to capture a selection in Slack, WhatsApp or Mail.</p>
+          <img loading="lazy" src="review.png" width="960" height="1220" alt="Reviewing a suggested commitment before saving">
+        </article>
+        <article>
+          <h3>Plan your day</h3>
+          <p>Start with your morning briefing. Check what’s due and see who might need a follow-up.</p>
+          <img loading="lazy" src="briefing.png" width="960" height="1220" alt="A daily summary with reminder counts">
+        </article>
+        <article>
+          <h3>Close the loop</h3>
+          <p>Compare a reply with the original request. You decide when to mark it done.</p>
+          <img loading="lazy" src="reply.png" width="960" height="1220" alt="A sent reply next to the original quote request">
+        </article>
+      </div>
+    </section>
+    <section class="film wrap" id="demo">
+      <h2>Meet <em>Pinkywing.</em></h2>
+      <video controls playsinline preload="none" poster="desktop.png" aria-label="Pinkywing product walkthrough from an earlier build">
+        <source src="pinkywing.mp4" type="video/mp4">
+      </video>
+      <p>36 seconds · Earlier preview with sample messages · <a href="pinkywing-vertical.mp4">Watch the short cut</a></p>
+    </section>
+    <section class="privacy">
+      <div class="wrap">
+        <img src="mark.svg" width="82" height="82" alt="">
+        <h2>You pick what <em>stays.</em></h2>
+        <p>Try a temporary inbox or save an encrypted copy on your Mac. Pinkywing only reads the messages you choose. Replies stay drafts until you send them yourself.</p>
+        <a href="https://github.com/Taskmaster-1/pipit/blob/main/PRIVACY.md">Read the privacy guide ↗</a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <strong>Pinkywing</strong>
+    <a href="https://github.com/Taskmaster-1/pipit/blob/main/LICENSE">MIT license</a>
+    <a href="https://github.com/Taskmaster-1/pipit/issues">Give feedback ↗</a>
+  </footer>
+</body>
+</html>

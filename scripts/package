@@ -1,0 +1,107 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if ! command -v cargo >/dev/null && command -v rustup >/dev/null; then
+    export PATH="$(dirname "$(rustup which cargo)"):$PATH"
+fi
+[[ $(uname -m) == arm64 ]] || { echo "Use an Apple silicon Mac." >&2; exit 1; }
+version=$(plutil -extract CFBundleShortVersionString raw native/Info.plist)
+mode=--preview
+if [[ $# -gt 0 ]]; then mode="$1"; fi
+case "$mode" in
+    --preview) name="Pinkywing-$version-preview-arm64" ;;
+    --check-updater) ;;
+    --signed)
+        : "${DEVELOPER_ID:?Set the Developer ID Application identity}"
+        : "${NOTARY_PROFILE:?Set the notarytool keychain profile}"
+        : "${BUILD_NUMBER:?Set a new numeric bundle version}"
+        : "${SPARKLE_PUBLIC_KEY:?Set the public EdDSA key}"
+        [[ $DEVELOPER_ID == "Developer ID Application: "* && $BUILD_NUMBER =~ ^[1-9][0-9]*$ ]] ||
+            { echo "Invalid signing identity or build number." >&2; exit 1; }
+        name="Pinkywing-$version-$BUILD_NUMBER-arm64"
+        ;;
+    *) echo "Usage: scripts/package [--preview | --check-updater | --signed]" >&2; exit 2 ;;
+esac
+
+mkdir -p target
+work=$(mktemp -d "$PWD/target/package.XXXXXXXX")
+trap 'rm -rf "$work"' EXIT
+app="$work/root/Pinkywing.app"
+sdk="$work/sdk"
+mac="$app/Contents/MacOS"
+info="$app/Contents/Info.plist"
+feed=https://github.com/Taskmaster-1/pipit/releases/latest/download/appcast.xml
+scripts/build-app --release
+mkdir -p "$work/root" "$work/artifacts"
+ditto target/Pinkywing.app "$app"
+ln -s /Applications "$work/root/Applications"
+
+if [[ $mode != --preview ]]; then
+    scripts/sparkle "$sdk"
+    clang -fobjc-arc -fmodules -mmacosx-version-min=26.0 -F"$sdk" \
+        -c native/Updater.m -o "$work/Updater.o"
+    cargo rustc --locked --release --bin pipit -- \
+        -C link-arg="$work/Updater.o" -C link-arg="-F$sdk" \
+        -C link-arg=-Wl,-framework,Sparkle -C link-arg=-Wl,-rpath,@executable_path/../Frameworks
+    cp target/release/pipit "$mac/Pinkywing"
+    framework="$app/Contents/Frameworks/Sparkle.framework"
+    ditto "$sdk/Sparkle.framework" "$framework"
+    cp "$sdk/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE.txt"
+    plutil -insert SUFeedURL -string "$feed" "$info"
+    plutil -insert SUAllowsAutomaticUpdates -bool YES "$info"
+    otool -L "$mac/Pinkywing" | grep '@rpath/Sparkle.framework/'
+    if [[ $mode == --check-updater ]]; then
+        codesign --force --sign - "$app"
+        codesign --verify --deep --strict "$app"
+        echo "Verified temporary updater bundle. No installer produced."
+        exit 0
+    fi
+    [[ "$("$sdk/bin/generate_keys" -p)" == "$SPARKLE_PUBLIC_KEY" ]] ||
+        { echo "Sparkle signing key mismatch." >&2; exit 1; }
+    plutil -insert SUPublicEDKey -string "$SPARKLE_PUBLIC_KEY" "$info"
+    plutil -replace CFBundleVersion -string "$BUILD_NUMBER" "$info"
+    sign() {
+        codesign --force --timestamp --options runtime --sign "$DEVELOPER_ID" "$@"
+    }
+    nested="$framework/Versions/B"
+    sign --preserve-metadata=entitlements "$nested/XPCServices/Downloader.xpc"
+    sign "$nested/XPCServices/Installer.xpc"
+    sign "$nested/Autoupdate"
+    sign "$nested/Updater.app"
+    sign "$framework"
+    for helper in pipit-suggest pinkywing-capture pinkywing-service; do
+        sign "$mac/$helper"
+    done
+    sign "$app"
+    ditto -c -k --keepParent "$app" "$work/app.zip"
+    xcrun notarytool submit "$work/app.zip" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$app"
+    xcrun stapler validate "$app"
+elif otool -L "$mac/Pinkywing" | grep -q Sparkle; then
+    echo "Unexpected updater dependency in preview." >&2
+    exit 1
+fi
+
+codesign --verify --strict --deep "$app"
+dmg="$work/artifacts/$name.dmg"
+hdiutil create -fs HFS+ -volname Pinkywing -srcfolder "$work/root" -format UDZO "$dmg"
+if [[ $mode == --signed ]]; then
+    codesign --timestamp --sign "$DEVELOPER_ID" "$dmg"
+    xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
+    xcrun stapler staple "$dmg"
+    xcrun stapler validate "$dmg"
+    "$sdk/bin/generate_appcast" \
+        --download-url-prefix "https://github.com/Taskmaster-1/pipit/releases/download/v$version/" \
+        -o "$work/artifacts/appcast.xml" "$work/artifacts"
+    grep -q 'sparkle:edSignature=' "$work/artifacts/appcast.xml"
+    grep -Fq "$name.dmg" "$work/artifacts/appcast.xml"
+fi
+hdiutil verify "$dmg"
+(cd "$work/artifacts" && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" &&
+    shasum -a 256 -c "$name.dmg.sha256")
+mkdir -p "target/dist/$name"
+cp "$dmg" "$dmg.sha256" "target/dist/$name/"
+if [[ $mode == --signed ]]; then
+    cp "$work/artifacts/appcast.xml" "target/dist/$name/"
+fi
+echo "Created target/dist/$name/"

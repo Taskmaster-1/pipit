@@ -1,0 +1,39 @@
+"""Check the static product page without a browser or network."""
+from html.parser import HTMLParser
+from pathlib import Path
+
+root = Path(__file__).resolve().parents[1] / "docs"
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.targets = set()
+        self.links = set()
+
+    def handle_starttag(self, tag, attrs):
+        fields = dict(attrs)
+        if anchor := fields.get("id"):
+            if anchor in self.targets:
+                raise ValueError(f"Duplicate id {anchor}")
+            self.targets.add(anchor)
+        if tag == "img" and "alt" not in fields:
+            raise ValueError(f"Missing alt text for {fields.get('src')}")
+        for name in ("src", "href", "poster"):
+            if ref := fields.get(name):
+                self.links.add(ref)
+        if tag == "label":
+            self.links.add("#" + fields["for"])
+
+
+page = Page()
+page.feed((root / "index.html").read_text())
+page.close()
+for ref in sorted(page.links):
+    if ref.startswith("https://") or ref == "./":
+        continue
+    if ref.startswith("#"):
+        if ref[1:] not in page.targets:
+            raise ValueError(f"Missing anchor {ref}")
+    elif not (root / ref).is_file():
+        raise FileNotFoundError(ref)

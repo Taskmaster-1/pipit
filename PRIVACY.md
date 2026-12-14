@@ -20,6 +20,10 @@ The Mac app requests notification access when you enable it. Notification text c
 
 Calendar export requests write access. Apple Reminders export requests full reminder access to create a reminder. The helper writes the chosen title and date to the default destination without fetching existing events or tasks. Email passes the suggested reply to your default mail app as an unsent draft. The receiving apps may sync these copies with your accounts. Removing a Pinkywing commitment does not remove those copies.
 
+## Updates
+
+The development preview has no update service. In signed distribution builds, **Check for Updates…** contacts GitHub for the release feed. Automatic checks and installation are optional. Update requests can reveal network and version information to the hosting service. The updater receives no commitments, selections or draft replies.
+
 ## Preferences
 
 Pinkywing stores settings such as theme, feather color, sound, shortcut and focus mode in `preferences.json` under its Application Support directory. This file contains no commitments or messages. The local saving switch controls only the inbox.
