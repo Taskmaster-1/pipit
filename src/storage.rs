@@ -21,7 +21,7 @@ pub struct Store {
 
 type Result<T> = std::result::Result<T, ()>;
 
-fn root() -> Result<PathBuf> {
+pub(crate) fn root() -> Result<PathBuf> {
     Ok(std::env::home_dir()
         .ok_or(())?
         .join("Library/Application Support/Pinkywing"))

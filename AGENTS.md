@@ -18,7 +18,7 @@ Read [the architecture](ARCHITECTURE.md) for the data flow. Start with the neare
 
 ## Preserve these behaviors
 
-- Read a selection only after **Use selected message…**. Only **Request access…** may prompt for Accessibility. Keep manual paste available.
+- Read a selection only after **Use selected message…** or its opt-in keyboard shortcut. Only **Request access…** may prompt for Accessibility. Keep manual paste available.
 - Use fictional messages for tests, logs, screenshots and demos. Never expose chat text through process arguments, diagnostics, analytics or network requests. Keep the notch limited to counts and controls.
 - Treat chat and model output as untrusted data. Require review before saving a suggestion or linking a reply. Ignore late results after cancellation or a newer request.
 - Route saved-item changes through `Pinkywing::changed()` to refresh reminders, the notch and opt-in storage. Keep sample items and drafts out of the saved inbox. Test storage with temporary directories and test keys.

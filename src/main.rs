@@ -5,6 +5,7 @@ mod inbox;
 mod links;
 mod notch;
 mod reminders;
+mod settings;
 mod storage;
 mod suggest;
 mod ui;
@@ -39,6 +40,9 @@ struct Draft {
 #[derive(Default)]
 struct Pinkywing {
     inbox: Inbox,
+    preferences: settings::Preferences,
+    shortcut: Option<rune::ShortcutId>,
+    notice: Option<&'static str>,
     query: TextEdit,
     deleted: Option<inbox::Item>,
     filter: Filter,
@@ -62,7 +66,10 @@ struct Pinkywing {
 
 impl Pinkywing {
     fn live() -> Self {
-        let mut state = Self::default();
+        let mut state = Self {
+            preferences: settings::Preferences::load(),
+            ..Self::default()
+        };
         match storage::Store::restore() {
             Ok(Some((store, inbox))) => {
                 state.store = Some(store);

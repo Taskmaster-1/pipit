@@ -217,6 +217,9 @@ pub fn run(mut app: App<Pinkywing>) {
     app.handle().update(move |s, _| {
         s.timer = Some(crate::reminders::timer(main.clone()));
         s.handle = Some(main);
+        if s.preferences.shortcut {
+            s.register_capture();
+        }
         s.overlay = Some(handle);
         s.sync_notch();
     });
@@ -231,6 +234,7 @@ pub fn run(mut app: App<Pinkywing>) {
         .menu(vec![
             TrayItem::action("open", "Open inbox"),
             TrayItem::action("selection", "Use selected message…"),
+            TrayItem::action("shortcut", "Toggle quick capture (⌥ Space)"),
             TrayItem::action("toggle", "Show or hide notch"),
             TrayItem::Separator,
             TrayItem::action("quit", "Quit Pinkywing"),
@@ -243,6 +247,10 @@ pub fn run(mut app: App<Pinkywing>) {
         TrayEvent::Menu(id) => match id.as_str() {
             "open" => main.open(),
             "selection" => main.update(|s, _| s.read_selection()),
+            "shortcut" => {
+                main.update(|s, _| s.toggle_shortcut());
+                main.open();
+            }
             "toggle" => {
                 if visible.fetch_xor(true, std::sync::atomic::Ordering::Relaxed) {
                     handle.hide();

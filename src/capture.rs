@@ -1,4 +1,4 @@
-//! Manual capture. Only the menu action may start a read, and only the permission
+//! Manual capture. Only the menu action or its opt-in shortcut may start a read, and only the permission
 //! button may request Accessibility access. No selection text travels in argv.
 use crate::inbox::Channel;
 use crate::{Message, Pinkywing};
@@ -179,6 +179,22 @@ impl Pinkywing {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn quick_capture_respects_existing_work_and_samples() {
+        let mut s = Pinkywing::default();
+        assert!(s.can_capture());
+        s.compose();
+        assert!(!s.can_capture());
+        s.draft = None;
+        s.preview_selection();
+        assert!(!s.can_capture());
+        s.message = None;
+        s.examples();
+        assert!(!s.can_capture());
+        assert!(!crate::settings::Preferences::default().shortcut);
+        assert!("alt+space".parse::<rune::Shortcut>().is_ok());
+    }
 
     #[test]
     fn validates_helper_result_before_showing_text() {

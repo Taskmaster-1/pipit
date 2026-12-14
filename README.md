@@ -64,6 +64,8 @@ Choose **Stop saving** and then **Remove saved file** to remove the encrypted sn
 
 In the bundled app, highlight a single message in Slack or WhatsApp for Mac. While the chat is still in front, open the bird in the menu bar and choose **Use selected message…**. If permission is missing, choose **Request access…** and allow Accessibility in System Settings, then select the message and try again. Paste remains available without access.
 
+For a global shortcut, choose **Toggle quick capture (⌥ Space)** in the menu bar. It starts off. Pressing Option Space runs the same selection command before opening Pinkywing, so the chat keeps focus during the read. If another app owns the shortcut, use the menu instead.
+
 Pinkywing checks the front app, the owner of the focused element and whether the field is protected. It asks for the [selected text](https://developer.apple.com/documentation/applicationservices/kaxselectedtextattribute) only. Some chat views do not expose this attribute. There is no simulated copy, screenshot, background scan or automatic permission request. The helper rejects selections over 6,000 UTF-8 bytes. If you switch apps during a read, the result is discarded.
 
 Verify the quote, choose **I received it** or **I sent it**, then review. The original quote and source app travel with the saved item. The command leaves existing drafts and the sample inbox alone.
