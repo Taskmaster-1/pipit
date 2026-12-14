@@ -315,6 +315,16 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
         if choosing && !done {
             body = body.child(reminder_choices(item));
         }
+        body = body.child(
+            row()
+                .gap(6.0)
+                .child(button(&format!("edit-{id}"), "Edit", false, move |s| {
+                    s.edit(id)
+                }))
+                .child(button(&format!("delete-{id}"), "Delete", false, move |s| {
+                    s.delete(id)
+                })),
+        );
         card = card.child(body);
     }
     card
@@ -322,8 +332,22 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
 
 fn list(s: &Pinkywing) -> El {
     let now = reminders::now();
-    let mut items: Vec<_> = s.inbox.list(s.filter).collect();
+    let mut items: Vec<_> = s
+        .inbox
+        .list(s.filter)
+        .filter(|i| i.matches(&s.query.text))
+        .collect();
     if items.is_empty() {
+        if !s.query.text.trim().is_empty() {
+            return col()
+                .center()
+                .grow(1.0)
+                .gap(10.0)
+                .child(copy("No matches in this list", 17.0, 600.0, INK))
+                .child(button("reset-query", "Clear search", false, |s| {
+                    s.query = TextEdit::default()
+                }));
+        }
         let (title, hint) = match s.filter {
             Filter::Mine => (
                 "Nothing on your plate",
@@ -647,7 +671,11 @@ fn form(d: &Draft) -> El {
         editor = editor.child(copy(review, 13.0, 510.0, FOREST).wrap());
     }
     editor
-        .child(owners)
+        .child(if d.owner_locked {
+            copy("Reopen before changing who owes this.", 13.0, 500.0, SOFT)
+        } else {
+            owners
+        })
         .child(field(
             "title",
             "Commitment",
@@ -692,6 +720,8 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
             "Already tracking this?"
         } else if s.message.is_some() {
             "From a message"
+        } else if s.draft.as_ref().is_some_and(|d| d.editing.is_some()) {
+            "Edit commitment"
         } else if s.draft.as_ref().is_some_and(|d| d.review.is_some()) {
             "Review commitment"
         } else if s.draft.is_some() {
@@ -727,7 +757,7 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         .h_full()
         .fill(c(PAPER))
         .padding(23.0)
-        .gap(17.0)
+        .gap(12.0)
         .child(heading(s))
         .child(title);
     let page = if s.capture_blocked && (s.example || s.message.is_some() || s.draft.is_some()) {
@@ -767,7 +797,42 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
     } else if let Some(draft) = &s.draft {
         page.child(form(draft))
     } else {
-        page.child(filters(s)).child(list(s))
+        let mut search = row()
+            .w_full()
+            .gap(6.0)
+            .center_y()
+            .h(35.0)
+            .px(10.0)
+            .radius(10.0)
+            .fill(Color::WHITE)
+            .border(1.0, c(LINE))
+            .child(
+                text_input(&s.query, TextStyle::new(13.5, 440.0))
+                    .key("search")
+                    .label("Search this list")
+                    .single_line()
+                    .grow(1.0)
+                    .color(c(INK))
+                    .placeholder("Search people, tasks or messages", c(SOFT))
+                    .on_edit(|s: &mut Pinkywing| &mut s.query),
+            );
+        if !s.query.text.is_empty() {
+            search = search.child(button("clear-search", "Clear", false, |s| {
+                s.query = TextEdit::default()
+            }));
+        }
+        let mut page = page.child(filters(s)).child(search).child(list(s));
+        if s.deleted.is_some() {
+            page = page.child(
+                row()
+                    .center_y()
+                    .gap(6.0)
+                    .child(copy("Commitment deleted", 13.0, 550.0, INK).grow(1.0))
+                    .child(button("undo-delete", "Undo", true, Pinkywing::undo_delete))
+                    .child(button("forget", "Dismiss", false, |s| s.deleted = None)),
+            );
+        }
+        page
     };
     page.child(footer(s))
 }

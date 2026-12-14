@@ -229,6 +229,7 @@ impl Pinkywing {
                 self.changed();
             }
         }
+        self.query = TextEdit::default();
         self.expanded = Some(offer.id());
         self.message = None;
     }

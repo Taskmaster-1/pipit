@@ -70,6 +70,20 @@ pub struct Item {
 }
 
 impl Item {
+    pub fn matches(&self, query: &str) -> bool {
+        let query = query.trim().to_lowercase();
+        query.is_empty()
+            || [
+                &self.title[..],
+                &self.contact,
+                &self.source,
+                self.reply.as_deref().unwrap_or(""),
+                self.channel.map_or("", Channel::label),
+            ]
+            .iter()
+            .any(|v| v.to_lowercase().contains(&query))
+    }
+
     pub fn filter(&self) -> Filter {
         match (self.done, self.owner) {
             (true, _) => Filter::Done,
@@ -82,6 +96,8 @@ impl Item {
 #[derive(Default, Serialize, Deserialize)]
 pub struct Inbox {
     items: Vec<Item>,
+    #[serde(default)]
+    next_id: usize,
 }
 
 impl Inbox {
@@ -113,7 +129,11 @@ impl Inbox {
         if title.is_empty() {
             return None;
         }
-        let id = self.items.len();
+        // Older snapshots have consecutive IDs and no next_id.
+        let id = self
+            .next_id
+            .max(self.items.last().map_or(0, |i| i.id.saturating_add(1)));
+        self.next_id = id.checked_add(1)?;
         self.items.push(Item {
             id,
             title: title.to_owned(),
@@ -130,11 +150,41 @@ impl Inbox {
     }
 
     pub fn get(&self, id: usize) -> Option<&Item> {
-        self.items.get(id)
+        self.items.iter().find(|item| item.id == id)
+    }
+
+    pub fn remove(&mut self, id: usize) -> Option<Item> {
+        let pos = self.items.iter().position(|i| i.id == id)?;
+        self.next_id = self.next_id.max(id.saturating_add(1));
+        Some(self.items.remove(pos))
+    }
+
+    pub fn restore_item(&mut self, item: Item) {
+        let pos = self.items.partition_point(|i| i.id < item.id);
+        self.items.insert(pos, item);
+    }
+
+    pub fn revise(
+        &mut self,
+        id: usize,
+        title: &str,
+        contact: &str,
+        owner: Owner,
+    ) -> Option<Filter> {
+        let item = self.items.iter_mut().find(|i| i.id == id)?;
+        if title.trim().is_empty() {
+            return None;
+        }
+        item.title = title.trim().to_owned();
+        item.contact = contact.trim().to_owned();
+        if item.reply.is_none() {
+            item.owner = owner;
+        }
+        Some(item.filter())
     }
 
     pub fn set_reminder(&mut self, id: usize, at: Option<i64>) {
-        if let Some(item) = self.items.get_mut(id)
+        if let Some(item) = self.items.iter_mut().find(|item| item.id == id)
             && !item.done
         {
             item.reminder = at;
@@ -142,7 +192,7 @@ impl Inbox {
     }
 
     pub fn resolve(&mut self, id: usize, reply: &str) {
-        if let Some(item) = self.items.get_mut(id) {
+        if let Some(item) = self.items.iter_mut().find(|item| item.id == id) {
             item.done = true;
             item.reminder = None;
             item.reply = Some(reply.trim().to_string());
@@ -150,7 +200,7 @@ impl Inbox {
     }
 
     pub fn set_done(&mut self, id: usize, done: bool) {
-        if let Some(item) = self.items.get_mut(id) {
+        if let Some(item) = self.items.iter_mut().find(|item| item.id == id) {
             item.done = done;
             item.reminder = None;
             if !done {

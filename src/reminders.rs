@@ -112,6 +112,7 @@ impl Pinkywing {
             .min_by_key(|item| (item.reminder, item.id))
             .map(|item| (item.filter(), item.id));
         if let Some((filter, id)) = next {
+            self.query = Default::default();
             self.select(filter);
             self.expanded = Some(id);
             self.reminder_for = Some(id);

@@ -50,6 +50,8 @@ The inbox is temporary until you choose **Enable local saving**. Pinkywing doesn
 
 <img src="docs/inbox.png" alt="Pinkywing showing a sample proposal request and two other commitments" width="360">
 
+Search within the current list by person, title, message, reply or app. Expand a commitment to edit its title, person or owner. A confirmed reply locks ownership until you reopen the item. **Delete** removes the item and its reminder. **Undo** restores the last deletion until you dismiss it, delete another item, leave the sample or quit.
+
 ## Local saving
 
 Enabling local saving writes the current inbox and future changes to `~/Library/Application Support/Pinkywing/inbox.enc`. The snapshot includes names, original messages, source app, direction, titles, ownership, completion state, reminder times and confirmed replies. The app uses AES-256-GCM and stores the random key in macOS Keychain. Drafts and the sample inbox stay in memory. **Clear sample** discards the temporary example session, including changes made inside it.
