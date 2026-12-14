@@ -7,6 +7,7 @@ mod inbox;
 mod links;
 mod notch;
 mod reminders;
+mod services;
 mod settings;
 mod storage;
 mod suggest;
@@ -42,6 +43,7 @@ struct Draft {
 #[derive(Default)]
 struct Pinkywing {
     inbox: Inbox,
+    services: services::Services,
     settings_open: bool,
     intro: bool,
     preferences: settings::Preferences,
@@ -149,10 +151,11 @@ impl Pinkywing {
         self.sync_notch();
     }
 
-    fn sync_notch(&self) {
+    fn sync_notch(&mut self) {
         let now = reminders::now();
+        let alarm = self.check_alerts(now);
         if let Some(timer) = &self.timer {
-            let _ = timer.send(self.inbox.next_alarm(now));
+            let _ = timer.send(alarm);
         }
         if let Some(handle) = &self.overlay {
             let counts = notch::Counts::at(&self.inbox, now);

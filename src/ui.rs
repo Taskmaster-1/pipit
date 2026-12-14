@@ -425,6 +425,32 @@ fn item_view(s: &Pinkywing, item: &Item, open: bool, choosing: bool, now: i64) -
                         ),
                 );
             }
+            if !item.done {
+                use crate::services::Export;
+                body = body
+                    .child(
+                        copy(
+                            "Export the title and time, or open a draft in Mail.",
+                            12.5,
+                            490.0,
+                            SOFT,
+                        )
+                        .wrap(),
+                    )
+                    .child(
+                        row()
+                            .gap(5.0)
+                            .child(button("event", "Calendar", false, move |s| {
+                                s.export(id, Export::Event)
+                            }))
+                            .child(button("reminders", "Reminders", false, move |s| {
+                                s.export(id, Export::Reminder)
+                            }))
+                            .child(button("mail", "Email", false, move |s| {
+                                s.export(id, Export::Mail)
+                            })),
+                    );
+            }
             let related = s.inbox.related(item).take(3).collect::<Vec<_>>();
             if !related.is_empty() {
                 body = body.child(copy("Same name and source", 12.5, 600.0, SOFT));
@@ -749,7 +775,7 @@ fn message_form(m: &Message) -> El {
                     ),
             );
             if m.problem.is_none() {
-                body = body.child(copy("Or highlight a message in Slack or WhatsApp, then choose Use selected message from the menu bar bird.", 13.0, 450.0, SOFT).wrap());
+                body = body.child(copy("Or highlight a message in Slack, WhatsApp or Apple Mail, then choose Use selected message from the menu bar bird.", 13.0, 450.0, SOFT).wrap());
             }
         }
     }
@@ -1014,6 +1040,31 @@ fn preferences(s: &Pinkywing) -> El {
             s.shortcut.is_some(),
             Pinkywing::toggle_shortcut,
         ));
+    let mut controls = controls
+        .child(option(
+            "login",
+            "Launch at login",
+            s.services.login,
+            Pinkywing::toggle_login,
+        ))
+        .child(option(
+            "notifications",
+            "Reminder notifications",
+            prefs.notifications,
+            Pinkywing::toggle_notifications,
+        ));
+    if prefs.notifications {
+        controls = controls.child(option(
+            "digests",
+            "Briefings at 9 AM and 5 PM",
+            prefs.briefings,
+            |s| {
+                s.preferences.briefings = !s.preferences.briefings;
+                s.save_preferences();
+                s.sync_notch();
+            },
+        ));
+    }
     let body = col()
         .w_full()
         .gap(13.0)

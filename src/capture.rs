@@ -28,7 +28,7 @@ impl Failure {
     pub fn hint(self) -> &'static str {
         match self {
             Self::Unsupported => {
-                "Select a message in Slack or WhatsApp first. You can also paste text here."
+                "Select a message in Slack, WhatsApp or Apple Mail first. You can also paste text here."
             }
             Self::Permission => {
                 "Reading a selection needs Accessibility access. You can paste here without granting it."

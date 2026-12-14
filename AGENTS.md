@@ -14,6 +14,7 @@ Read [the architecture](ARCHITECTURE.md) for the data flow. Start with the neare
 | Draft suggestions | `src/suggest.rs` and `native/Suggest.swift` |
 | Overlay, menu bar and reminder timing | `src/notch.rs` and `src/reminders.rs` |
 | Saved inbox and Keychain | `src/storage.rs` |
+| Mac settings and export | `src/settings.rs`, `src/services.rs`, `native/Services.swift` and `native/ServicesTests.swift` |
 | Bundle, icon and signing | `scripts/build-app`, `examples/app_icon.rs` and `native/` |
 
 ## Preserve these behaviors

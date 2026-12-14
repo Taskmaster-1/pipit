@@ -2,7 +2,7 @@
 
 ## Messages you choose
 
-You can type a task or paste a message into the inbox. In the bundled app, **Use selected message…** or its optional Option Space shortcut asks macOS for the selected text in the frontmost Slack or WhatsApp window. Pinkywing checks the source app and focused field, rejects protected fields and discards the result if the front app changes. A selection can contain up to 6,000 UTF-8 bytes.
+You can type a task or paste a message into the inbox. In the bundled app, **Use selected message…** or its optional Option Space shortcut asks macOS for the selected text in the frontmost Slack, WhatsApp or Apple Mail window. Pinkywing checks the source app and focused field, rejects protected fields and discards the result if the front app changes. A selection can contain up to 6,000 UTF-8 bytes.
 
 The app asks for Accessibility permission only when you choose **Request access…**. Paste works without that permission. Pinkywing does not watch the clipboard, scan chat history, take screenshots of your conversations or send messages.
 
@@ -13,6 +13,12 @@ Rust rules check messages locally. The bundled app may use Apple’s on-device m
 Anyone looking at your display can see open counts and due status in the notch. Names, titles and messages appear in the inbox. Focus mode hides the notch without cancelling any reminders. Closing the inbox leaves the reminder timer running until you quit Pinkywing.
 
 **Copy draft** places a suggested reply on your system clipboard. Other apps with clipboard access may see it.
+
+## Actions outside Pinkywing
+
+The Mac app requests notification access when you enable it. Notification text contains no titles, contacts or message text. Launch at login is optional.
+
+Calendar export requests write access. Apple Reminders export requests full reminder access to create a reminder. The helper writes the chosen title and date to the default destination without fetching existing events or tasks. Email passes the suggested reply to your default mail app as an unsent draft. The receiving apps may sync these copies with your accounts. Removing a Pinkywing commitment does not remove those copies.
 
 ## Preferences
 

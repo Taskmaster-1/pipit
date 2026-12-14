@@ -4,3 +4,5 @@ cd "$(dirname "$0")/.."
 mkdir -p target
 swiftc -parse-as-library -D CAPTURE_TEST native/Selection.swift native/SelectionTests.swift -o target/test-selection
 target/test-selection
+swiftc -parse-as-library -D SERVICES_TEST native/Services.swift native/ServicesTests.swift -o target/test-services
+target/test-services

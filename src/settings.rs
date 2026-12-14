@@ -17,6 +17,8 @@ pub struct Preferences {
     pub theme: Theme,
     pub introduced: bool,
     pub sounds: bool,
+    pub notifications: bool,
+    pub briefings: bool,
     pub shortcut: bool,
     pub focus: bool,
     pub still: bool,
@@ -54,6 +56,7 @@ impl Pinkywing {
     }
     pub fn show_settings(&mut self) {
         self.settings_open = true;
+        self.read_login_status();
     }
     pub fn save_preferences(&mut self) {
         if self.handle.is_some() && self.preferences.save().is_err() {

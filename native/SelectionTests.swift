@@ -7,6 +7,8 @@ import Foundation
         precondition(Chat(bundle: "com.tinyspeck.slackmacgap") == .slack)
         precondition(Chat(bundle: "net.whatsapp.WhatsApp") == .whatsapp)
         precondition(Chat(bundle: "net.whatsapp.WhatsApp.more") == nil)
+        precondition(Chat(bundle: "com.apple.mail") == .mail)
+        precondition(Chat(bundle: "com.apple.mail.extra") == nil)
         var focusCount = 0
         var readCount = 0
         func sample(_ sequence: [FrontApp?], permission: Bool = true, secure: Bool = false,
