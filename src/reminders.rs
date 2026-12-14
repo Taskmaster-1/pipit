@@ -22,6 +22,7 @@ pub enum When {
     Hour,
     Tomorrow,
     Weekday(Weekday),
+    Exact(i64),
 }
 
 impl When {
@@ -29,6 +30,7 @@ impl When {
         let days = match self {
             Self::Hour => return time.timestamp().checked_add(3600),
             Self::Tomorrow => 1,
+            Self::Exact(at) => return (at > time.timestamp()).then_some(at),
             Self::Weekday(day) => {
                 let target = day.num_days_from_monday();
                 let today = time.weekday().num_days_from_monday();
@@ -43,28 +45,76 @@ impl When {
         (at > time).then_some(at.timestamp())
     }
 
-    // Only offer a day if the message has one unambiguous "by <weekday>" phrase.
-    // No relative phrase is scheduled without a button press.
+    pub fn custom(value: &str, now: DateTime<Local>) -> Option<Self> {
+        let time = chrono::NaiveDateTime::parse_from_str(value.trim(), "%Y-%m-%d %H:%M")
+            .ok()?
+            .and_local_timezone(Local)
+            .single()?;
+        (time > now).then_some(Self::Exact(time.timestamp()))
+    }
+
+    // Show a dated suggestion for one unambiguous local day. Never auto-schedule.
     pub fn weekday_hint(item: &Item, time: DateTime<Local>) -> Option<Self> {
         let text = if item.source.is_empty() {
             &item.title
         } else {
             &item.source
         };
-        let words = text
-            .split(|c: char| !c.is_alphabetic())
+        let lower = text.to_lowercase();
+        let words: Vec<_> = lower
+            .split(|c: char| !c.is_alphanumeric())
             .filter(|w| !w.is_empty())
-            .collect::<Vec<_>>();
+            .collect();
         let mut days = words
             .iter()
             .enumerate()
-            .filter_map(|(i, w)| w.parse::<Weekday>().ok().map(|day| (i, day)));
-        let (i, day) = days.next()?;
-        if i == 0 || !words[i - 1].eq_ignore_ascii_case("by") || days.next().is_some() {
+            .filter(|(_, w)| matches!(**w, "today" | "tomorrow") || w.parse::<Weekday>().is_ok());
+        let (idx, day) = days.next()?;
+        if days.next().is_some() {
             return None;
         }
-        let hint = Self::Weekday(day);
-        (hint.at(time)? != Self::Tomorrow.at(time)?).then_some(hint)
+        let before = idx.checked_sub(1).map(|i| words[i]);
+        let after = words.get(idx + 1).copied();
+        let hour = match after {
+            Some("afternoon") => 14,
+            Some("evening") => 18,
+            Some("noon") => 12,
+            Some("at") => return None,
+            Some(w) if w.starts_with(|c: char| c.is_ascii_digit()) => return None,
+            _ => 9,
+        };
+        let days = match *day {
+            "tomorrow" => 1,
+            "today" => 0,
+            _ => {
+                let weekday = day.parse::<Weekday>().ok()?;
+                if !matches!(before, Some("by" | "on" | "next" | "this"))
+                    && !matches!(after, Some("afternoon" | "morning" | "evening" | "noon"))
+                {
+                    return None;
+                }
+                if hour == 9 && before != Some("next") {
+                    let at = Self::Weekday(weekday).at(time)?;
+                    return (Some(at) != Self::Tomorrow.at(time)).then_some(Self::Exact(at));
+                }
+                let offset = (weekday.num_days_from_monday() + 7
+                    - time.weekday().num_days_from_monday())
+                    % 7;
+                if offset == 0 && before == Some("next") {
+                    7
+                } else {
+                    offset
+                }
+            }
+        };
+        let date = time.date_naive().checked_add_days(Days::new(days.into()))?;
+        let stamp = date
+            .and_hms_opt(hour, 0, 0)?
+            .and_local_timezone(Local)
+            .single()?
+            .timestamp();
+        (stamp > time.timestamp() && Some(stamp) != Self::Tomorrow.at(time))
+            .then_some(Self::Exact(stamp))
     }
 }
 
@@ -87,6 +137,20 @@ impl Inbox {
 }
 
 impl Pinkywing {
+    pub fn custom_reminder(&mut self, id: usize) {
+        match When::custom(&self.custom_time.text, Local::now()) {
+            Some(w) => {
+                self.notice = None;
+                self.remind(id, Some(w));
+            }
+            None => {
+                self.notice = Some(
+                    "Use a future local date and time, for example 2030-04-12 14:30. Avoid ambiguous hours.",
+                )
+            }
+        }
+    }
+
     pub fn remind(&mut self, id: usize, when: Option<When>) {
         let at = match when {
             None => None,
@@ -97,6 +161,7 @@ impl Pinkywing {
                 Some(time)
             }
         };
+        self.custom_time = Default::default();
         self.inbox.set_reminder(id, at);
         self.reminder_for = None;
         self.changed();
@@ -153,6 +218,37 @@ pub fn timer(handle: AppHandle<Pinkywing>) -> Sender<Option<i64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn relative_time_and_custom_reminder_need_an_unambiguous_future() {
+        let now = Local
+            .with_ymd_and_hms(2026, 12, 14, 11, 0, 0)
+            .single()
+            .unwrap();
+        let next = Local
+            .with_ymd_and_hms(2026, 12, 21, 14, 0, 0)
+            .single()
+            .unwrap()
+            .timestamp();
+        let mut inbox = Inbox::default();
+        for (text, expected) in [
+            ("Please call next Monday afternoon", Some(next)),
+            ("by Tuesday or Wednesday", None),
+            ("tomorrow at 4", None),
+        ] {
+            let id = inbox.add(text, "", "", crate::inbox::Owner::Me).unwrap();
+            assert_eq!(
+                When::weekday_hint(inbox.get(id).unwrap(), now).and_then(|w| w.at(now)),
+                expected
+            );
+        }
+        assert_eq!(
+            When::custom("2026-12-21 14:00", now).unwrap().at(now),
+            Some(next)
+        );
+        assert!(When::custom("2026-02-30 11:30", now).is_none());
+        assert!(When::custom("2026-12-14 10:30", now).is_none());
+    }
 
     #[test]
     fn calendar_reminders_use_local_mornings_and_never_roll_today_to_next_week() {

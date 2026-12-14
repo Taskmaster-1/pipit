@@ -103,9 +103,15 @@ open target/Pinkywing.app
 
 Use `scripts/build-app --release` for an optimized build. Apple Intelligence must be available for the optional model. The plain `cargo run` build uses the local rules only. No message appears in command arguments, log statements or network requests.
 
+## Today and follow-ups
+
+**Today** opens a morning briefing or an evening summary from 5 PM. It lists open items, due reminders and how many you finished today. A waiting item suggests a follow-up after 48 hours or when its reminder is due. Pinkywing only knows about replies you confirm. Older saved items without a creation time need an explicit reminder.
+
+Choose **More** on a commitment to review a local reply template and up to three related items with the same contact name and source. Names can overlap. Check the context before copying a draft to the system clipboard. Pinkywing never sends it.
+
 ## Reminders
 
-Expand an open commitment and choose **Remind me**. Choose an hour from now or 9 AM tomorrow in local time. When a message includes a single weekday such as “by Friday,” Pinkywing can offer that morning’s exact date. It skips elapsed times and duplicate options. Confirm the date before choosing it, especially for an older message.
+Expand an open commitment and choose **Remind me**. Choose an hour from now, 9 AM tomorrow, or type a local date and time as `YYYY-MM-DD HH:MM`. Morning, afternoon, noon and evening in a phrase like “next Monday afternoon” suggest 9 AM, 2 PM, noon and 6 PM respectively. When a message includes a single weekday such as “by Friday,” Pinkywing can offer that morning’s exact date. It skips elapsed times and duplicate options. Confirm the date before choosing it, especially for an older message.
 
 Due items rise to the top of their lists. An amber count appears in the notch. Click the notch or the due badge to review the oldest reminder, snooze it, clear it or mark the commitment done. Neither snoozing nor clearing resolves the commitment. Completing it cancels the reminder.
 

@@ -144,6 +144,7 @@ impl Pinkywing {
             self.capture_blocked = true;
             return;
         }
+        self.briefing = false;
         self.capture_blocked = false;
         if result.is_ok() {
             self.react(crate::bird::Gesture::Capture);
