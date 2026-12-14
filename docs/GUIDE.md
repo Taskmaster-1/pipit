@@ -8,7 +8,7 @@ Start with the [Mac build instructions](../README.md#build-a-local-mac-app). On 
 
 Choose a temporary inbox or encrypted local saving, or explore a temporary sample first. Click the bird in the window or choose **Settings** from the menu bar to select a light, dark or system theme, rose, mint or gold feathers, reduced motion, optional sounds, focus mode and quick capture. Settings are independent of local inbox saving.
 
-<img src="welcome.png" alt="Choose an inbox on first launch" width="270"> <img src="settings.png" alt="Settings for the Mac and notch" width="270"> <img src="dark.png" alt="The inbox in dark mode" width="270">
+<img src="welcome.png" alt="Choose an inbox on first launch" width="32%"> <img src="settings.png" alt="Settings for the Mac and notch" width="32%"> <img src="dark.png" alt="The inbox in dark mode" width="32%">
 
 ## Try the inbox
 
@@ -99,5 +99,21 @@ Enabling local saving writes the current inbox and future changes to `~/Library/
 The next normal launch restores the saved inbox. Keychain may ask for access again after rebuilding this development app. If the file is locked, unreadable or fails authentication, the app leaves it in place and offers a temporary session. An unsuccessful write shows a retry action. The file size limit is 16 MiB.
 
 Choose **Stop saving** and then **Remove saved file** to remove the encrypted snapshot. Your current inbox remains available until you quit. The key stays in Keychain for future use. There is no cloud backup or key recovery service in the app.
+
+## Watch the demos
+
+The sample messages are fictional. These films show an earlier build. The screenshots above show the current app.
+
+### Desktop walkthrough · 36 seconds
+
+https://github.com/user-attachments/assets/b3c8484a-1cbc-475a-ba94-f7b486241295
+
+### Vertical cut · 17 seconds
+
+<div align="center">
+
+https://github.com/user-attachments/assets/4b552a84-a3f1-4fbf-b509-b7ba06946206
+
+</div>
 
 [Back to the project](../README.md)
