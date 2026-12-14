@@ -18,15 +18,15 @@ The **number beside the camera** tells you how many commitments are open. Names 
 
 ![The compact notch shows the pink bird and four open commitments](docs/notch-compact.png)
 
-**Hover** to see the split between **I owe** and **Waiting**. Click anywhere on the notch to open the inbox.
+**Hover** to see the split between **I owe** and **Waiting**. Select either count to open its list. Click the bird to open the inbox.
 
 ![The expanded notch shows three commitments I owe and one I’m waiting for](docs/notch.png)
 
-**When a reminder is due**, the count turns amber. Click the notch to review the oldest due item.
+**When a reminder is due**, the count turns amber. Open the oldest due item, snooze it for one hour, or select **Mark done** and confirm. Moving away cancels confirmation.
 
 ![The expanded notch shows one reminder due in amber](docs/alert.png)
 
-On displays without a camera cutout, the control floats below the menu bar. Closing the inbox keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
+On displays without a camera cutout, the control floats below the menu bar. Closing the inbox keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle focus mode to hide the notch or quit.
 
 The bird follows the pointer inside the notch, settles to sleep after a short idle period, and reacts when you capture a selection, complete a commitment or have a reminder due.
 

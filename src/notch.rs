@@ -8,7 +8,7 @@ use rune::{
 };
 use std::time::Duration;
 
-const SIZE: (f32, f32) = (438.0, 132.0);
+const SIZE: (f32, f32) = (438.0, 154.0);
 const MINT: &str = "#C3F3A5";
 const INK: &str = "#050706";
 
@@ -70,11 +70,103 @@ impl Cutout {
 
 #[derive(Default)]
 pub struct Notch {
+    target: Option<(usize, i64)>,
+    confirming: bool,
     pub counts: Counts,
     pub bird: crate::bird::Bird,
     cutout: Cutout,
     expanded: bool,
     app: Option<AppHandle<Pinkywing>>,
+}
+
+impl Pinkywing {
+    pub fn oldest_due(&self, now: i64) -> Option<(usize, i64)> {
+        self.inbox
+            .due(now)
+            .filter_map(|i| Some((i.id, i.reminder?)))
+            .min_by_key(|(id, at)| (*at, *id))
+    }
+    fn act_on_due(&mut self, target: (usize, i64), complete: bool) {
+        if self.oldest_due(crate::reminders::now()) != Some(target)
+            || self.draft.is_some()
+            || self.message.is_some()
+        {
+            self.notice = Some("Review your current inbox before changing this reminder.");
+            if let Some(handle) = &self.handle {
+                handle.open();
+            }
+            return;
+        }
+        if complete {
+            self.inbox.set_done(target.0, true);
+            self.react(crate::bird::Gesture::Celebrate);
+            self.changed();
+        } else {
+            self.remind(target.0, Some(crate::reminders::When::Hour));
+        }
+    }
+}
+
+impl Notch {
+    pub fn dismiss(&mut self) {
+        self.expanded = false;
+        self.confirming = false;
+    }
+    pub fn set_target(&mut self, target: Option<(usize, i64)>) {
+        if self.target != target {
+            self.confirming = false;
+        }
+        self.target = target;
+    }
+    fn act(&mut self, done: bool) {
+        let Some(target) = self.target else {
+            return;
+        };
+        if done && !self.confirming {
+            self.confirming = true;
+            return;
+        }
+        self.confirming = false;
+        if let Some(app) = &self.app {
+            app.update(move |s, _| s.act_on_due(target, done));
+        }
+    }
+    fn open(&self, filter: Option<Filter>) {
+        if let Some(app) = &self.app {
+            app.update(move |s, _| {
+                if s.draft.is_none() && s.message.is_none() {
+                    s.query = Default::default();
+                    if let Some(f) = filter {
+                        s.select(f);
+                    } else {
+                        s.open_due();
+                    }
+                }
+            });
+            app.open();
+        }
+    }
+}
+fn chip(
+    key: &'static str,
+    title: String,
+    bg: &str,
+    fg: &str,
+    press: impl Fn(&mut Notch) + 'static,
+) -> El {
+    row()
+        .key(key)
+        .role("button")
+        .label(title.clone())
+        .h(30.0)
+        .px(11.0)
+        .radius(15.0)
+        .center()
+        .fill(c(bg))
+        .hover(c(bg).alpha(0.83))
+        .press_scale(0.95)
+        .on_press(press)
+        .child(copy(title, 12.8, 610.0, fg))
 }
 
 fn badge(n: usize) -> String {
@@ -117,8 +209,12 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
             s.counts.mine, s.counts.waiting, s.counts.due
         ))
         .size(
-            if s.expanded { width.max(322.0) } else { width },
-            if s.expanded { height + 53.0 } else { height },
+            if s.expanded { width.max(364.0) } else { width },
+            if s.expanded {
+                height + if alert { 90.0 } else { 53.0 }
+            } else {
+                height
+            },
         )
         .corners(corners)
         .clip_corners(corners)
@@ -130,17 +226,11 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
         })
         .on_hover_change(|s: &mut Notch, inside, _| {
             s.expanded = inside;
+            s.confirming = false;
             s.bird.react(crate::bird::Gesture::Rest);
         })
         .hover_delays(Duration::from_millis(100), Duration::from_millis(170))
-        .on_press(|s: &mut Notch| {
-            if let Some(app) = &s.app {
-                if s.counts.due > 0 {
-                    app.update(|s, _| s.open_due());
-                }
-                app.open();
-            }
-        })
+        .on_press(|s: &mut Notch| s.open(None))
         .child(header);
     if s.expanded {
         panel = panel.child(
@@ -149,31 +239,56 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
                 .transition(Transition::opacity())
                 .w_full()
                 .h(44.0)
-                .px(15.0)
+                .px(12.0)
                 .center_y()
                 .justify_between()
-                .child(copy(
+                .child(chip(
+                    "mine",
                     format!("I owe   {}", badge(s.counts.mine)),
-                    14.0,
-                    550.0,
+                    "#202523",
                     "#FFFFFF",
+                    |s| s.open(Some(Filter::Mine)),
                 ))
-                .child(copy(
+                .child(chip(
+                    "waiting",
                     format!("Waiting   {}", badge(s.counts.waiting)),
-                    14.0,
-                    550.0,
-                    "#D5DAD8",
+                    "#202523",
+                    "#FFFFFF",
+                    |s| s.open(Some(Filter::Waiting)),
                 ))
-                .child(
-                    row()
-                        .h(30.0)
-                        .px(12.0)
-                        .radius(15.0)
-                        .fill(c(accent))
-                        .center()
-                        .child(copy(action, 12.5, 650.0, INK)),
-                ),
+                .child(chip("review", action, accent, INK, |s| s.open(None))),
         );
+        if alert {
+            panel = panel.child(
+                row()
+                    .key("due-actions")
+                    .w_full()
+                    .h(36.0)
+                    .px(14.0)
+                    .center_y()
+                    .justify_between()
+                    .child(copy("Oldest due", 12.0, 520.0, "#FFD37F"))
+                    .child(chip(
+                        "snooze",
+                        "Snooze 1h".into(),
+                        "#262626",
+                        "#FFFFFF",
+                        |s| s.act(false),
+                    ))
+                    .child(chip(
+                        "complete",
+                        if s.confirming {
+                            "Confirm done"
+                        } else {
+                            "Mark done"
+                        }
+                        .into(),
+                        MINT,
+                        INK,
+                        |s| s.act(true),
+                    )),
+            );
+        }
     }
     col().w_full().h_full().child(panel.self_center())
 }
@@ -222,6 +337,9 @@ pub fn run(mut app: App<Pinkywing>) {
         if s.preferences.shortcut {
             s.register_capture();
         }
+        if !s.preferences.focus {
+            handle.show();
+        }
         s.overlay = Some(handle);
         s.sync_notch();
     });
@@ -237,13 +355,11 @@ pub fn run(mut app: App<Pinkywing>) {
             TrayItem::action("open", "Open inbox"),
             TrayItem::action("selection", "Use selected message…"),
             TrayItem::action("shortcut", "Toggle quick capture (⌥ Space)"),
-            TrayItem::action("toggle", "Show or hide notch"),
+            TrayItem::action("toggle", "Toggle focus mode"),
             TrayItem::Separator,
             TrayItem::action("quit", "Quit Pinkywing"),
         ]);
     let main = app.handle();
-    let handle = overlay.clone();
-    let visible = std::sync::atomic::AtomicBool::new(true);
     let tray = Tray::new(menu, move |event| match event {
         TrayEvent::Activate { .. } => main.open(),
         TrayEvent::Menu(id) => match id.as_str() {
@@ -253,21 +369,13 @@ pub fn run(mut app: App<Pinkywing>) {
                 main.update(|s, _| s.toggle_shortcut());
                 main.open();
             }
-            "toggle" => {
-                if visible.fetch_xor(true, std::sync::atomic::Ordering::Relaxed) {
-                    handle.hide();
-                    handle.update(|s, _| s.expanded = false);
-                } else {
-                    handle.show();
-                }
-            }
+            "toggle" => main.update(|s, _| s.toggle_focus()),
             "quit" => main.quit(),
             _ => {}
         },
         _ => {}
     });
     if tray.is_ok() {
-        overlay.show();
         app = app.keep_running();
     } else {
         eprintln!("Pinkywing menu unavailable. Running with the inbox only.");
@@ -318,6 +426,7 @@ pub fn preview() {
             ("alert", |s| {
                 s.expanded = true;
                 s.counts.due = 1;
+                s.target = Some((4, 1));
             }),
         ],
         ..AppSpec::new(
@@ -345,6 +454,65 @@ pub fn preview() {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_single_tap_only_arms_the_due_action() {
+        let mut rt = rune::Runtime::new(
+            Notch {
+                expanded: true,
+                counts: Counts {
+                    due: 1,
+                    ..Default::default()
+                },
+                target: Some((4, 5)),
+                ..Default::default()
+            },
+            view,
+            SIZE,
+            rune::Env {
+                system_dark: false,
+                scale: 1.0,
+            },
+        );
+        rt.frame(0.0);
+        let (x, y) = rt.find("complete").unwrap();
+        rt.pointer_move(x, y);
+        for _ in 0..25 {
+            rt.frame(1.0 / 60.0);
+        }
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        rt.frame(0.02);
+        assert!(rt.state.confirming);
+        rt.pointer_move(1.0, 150.0);
+        for _ in 0..30 {
+            rt.frame(1.0 / 60.0);
+        }
+        assert!(!rt.state.confirming);
+    }
+
+    #[test]
+    fn stale_target_or_draft_blocks_completion() {
+        let mut s = Pinkywing::default();
+        s.examples();
+        s.inbox.set_reminder(1, Some(55));
+        s.act_on_due((1, 54), true);
+        assert!(!s.inbox.get(1).unwrap().done);
+        s.compose();
+        s.act_on_due((1, 55), true);
+        assert!(!s.inbox.get(1).unwrap().done);
+        s.draft = None;
+        s.act_on_due((1, 55), false);
+        assert!(s.inbox.get(1).unwrap().reminder.unwrap() > crate::reminders::now());
+        s.inbox.set_reminder(1, Some(45));
+        s.act_on_due((1, 45), true);
+        assert!(s.inbox.get(1).unwrap().done);
+        let mut panel = Notch::default();
+        panel.set_target(Some((1, 55)));
+        panel.act(true);
+        assert!(panel.confirming);
+        panel.set_target(Some((2, 55)));
+        assert!(!panel.confirming);
+    }
     #[test]
     fn count_only_open_items() {
         let mut inbox = Inbox::examples();

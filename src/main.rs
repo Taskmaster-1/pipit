@@ -148,9 +148,11 @@ impl Pinkywing {
         }
         if let Some(handle) = &self.overlay {
             let counts = notch::Counts::at(&self.inbox, now);
+            let target = self.oldest_due(now);
             let still = self.preferences.still;
             let feather = self.preferences.feather;
             handle.update(move |s, _| {
+                s.set_target(target);
                 s.bird.still = still;
                 s.bird.feather = feather;
                 if counts.due > s.counts.due {

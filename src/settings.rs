@@ -7,6 +7,7 @@ use std::os::unix::fs::DirBuilderExt;
 #[serde(default)]
 pub struct Preferences {
     pub shortcut: bool,
+    pub focus: bool,
     pub still: bool,
     pub feather: crate::bird::Feather,
 }
@@ -39,6 +40,20 @@ impl Pinkywing {
         if self.handle.is_some() && self.preferences.save().is_err() {
             self.notice = Some("Could not save settings. Changes apply until you quit.");
         }
+    }
+
+    pub fn toggle_focus(&mut self) {
+        self.preferences.focus = !self.preferences.focus;
+        if let Some(panel) = &self.overlay {
+            if self.preferences.focus {
+                panel.hide();
+                panel.update(|s, _| s.dismiss());
+            } else {
+                panel.show();
+            }
+        }
+        self.save_preferences();
+        self.sync_notch();
     }
 
     pub fn register_capture(&mut self) {
