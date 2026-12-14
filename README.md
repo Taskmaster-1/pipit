@@ -38,6 +38,10 @@ Start with [Contributing](CONTRIBUTING.md) for setup and tests. [Architecture](A
 
 [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md) · [Report a vulnerability](SECURITY.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [MIT license](LICENSE)
 
+## First launch and settings
+
+Choose a temporary inbox or encrypted local saving, or explore a temporary sample first. Click the bird in the window or choose **Settings** from the menu bar to select a light, dark or system theme, rose, mint or gold feathers, reduced motion, optional sounds, focus mode and quick capture. Settings are independent of local inbox saving.
+
 ## Try the inbox
 
 On a Mac with Xcode command line tools and rustup, run the following in the repository.

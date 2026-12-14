@@ -14,6 +14,10 @@ Anyone looking at your display can see open counts and due status in the notch. 
 
 **Copy draft** places a suggested reply on your system clipboard. Other apps with clipboard access may see it.
 
+## Preferences
+
+Pinkywing stores settings such as theme, feather color, sound, shortcut and focus mode in `preferences.json` under its Application Support directory. This file contains no commitments or messages. The local saving switch controls only the inbox.
+
 ## Local saving
 
 | Your choice | What happens |

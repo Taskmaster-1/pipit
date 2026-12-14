@@ -135,6 +135,7 @@ impl Notch {
         if let Some(app) = &self.app {
             app.update(move |s, _| {
                 if s.draft.is_none() && s.message.is_none() {
+                    s.settings_open = false;
                     s.query = Default::default();
                     if let Some(f) = filter {
                         s.select(f);
@@ -173,7 +174,8 @@ fn badge(n: usize) -> String {
     if n > 99 { "99+".into() } else { n.to_string() }
 }
 
-fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
+fn view(s: &Notch, cx: &mut Cx<Notch>) -> El {
+    cx.reduced_motion(s.bird.still);
     let width = s.cutout.width + 94.0;
     let height = s.cutout.height.max(32.0);
     let radius = if s.expanded { 21.0 } else { 15.0 };
@@ -355,6 +357,7 @@ pub fn run(mut app: App<Pinkywing>) {
             TrayItem::action("open", "Open inbox"),
             TrayItem::action("selection", "Use selected message…"),
             TrayItem::action("shortcut", "Toggle quick capture (⌥ Space)"),
+            TrayItem::action("settings", "Settings…"),
             TrayItem::action("toggle", "Toggle focus mode"),
             TrayItem::Separator,
             TrayItem::action("quit", "Quit Pinkywing"),
@@ -367,6 +370,10 @@ pub fn run(mut app: App<Pinkywing>) {
             "selection" => main.update(|s, _| s.read_selection()),
             "shortcut" => {
                 main.update(|s, _| s.toggle_shortcut());
+                main.open();
+            }
+            "settings" => {
+                main.update(|s, _| s.show_settings());
                 main.open();
             }
             "toggle" => main.update(|s, _| s.toggle_focus()),

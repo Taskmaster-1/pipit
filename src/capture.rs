@@ -144,6 +144,8 @@ impl Pinkywing {
             self.capture_blocked = true;
             return;
         }
+        self.settings_open = false;
+        self.intro = false;
         self.briefing = false;
         self.capture_blocked = false;
         if result.is_ok() {
