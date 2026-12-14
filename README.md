@@ -28,6 +28,8 @@ The **number beside the camera** tells you how many commitments are open. Names 
 
 On displays without a camera cutout, the control floats below the menu bar. Closing the inbox keeps Pinkywing running. Use the bird in the menu bar to reopen the inbox, toggle the notch or quit.
 
+The bird follows the pointer inside the notch, settles to sleep after a short idle period, and reacts when you capture a selection, complete a commitment or have a reminder due.
+
 ## Development
 
 Pinkywing is a Rust and [Rune](https://github.com/anomalyco/rune) app for macOS. The repository and Cargo package use the development name `pipit`.

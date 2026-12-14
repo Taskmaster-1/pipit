@@ -7,6 +7,8 @@ use std::os::unix::fs::DirBuilderExt;
 #[serde(default)]
 pub struct Preferences {
     pub shortcut: bool,
+    pub still: bool,
+    pub feather: crate::bird::Feather,
 }
 
 impl Preferences {

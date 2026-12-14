@@ -284,6 +284,9 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
             true,
             move |s| {
                 s.inbox.set_done(id, !done);
+                if !done {
+                    s.react(crate::bird::Gesture::Celebrate);
+                }
                 s.changed();
                 s.expanded = None;
             },

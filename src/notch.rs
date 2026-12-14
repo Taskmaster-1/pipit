@@ -4,7 +4,7 @@ use crate::ui::{BIRD, c, copy};
 use rune::{
     Align, App, AppHandle, AppSpec, Cx, El, KeyPolicy, OverlayInput, OverlayLevel, OverlayOptions,
     OverlaySpec, ScreenEdge, Spring, Transition, Tray, TrayEvent, TrayIcon, TrayItem, TraySpec,
-    col, icon, row,
+    col, row,
 };
 use std::time::Duration;
 
@@ -16,7 +16,7 @@ const INK: &str = "#050706";
 pub struct Counts {
     mine: usize,
     waiting: usize,
-    due: usize,
+    pub(crate) due: usize,
 }
 
 impl Counts {
@@ -71,6 +71,7 @@ impl Cutout {
 #[derive(Default)]
 pub struct Notch {
     pub counts: Counts,
+    pub bird: crate::bird::Bird,
     cutout: Cutout,
     expanded: bool,
     app: Option<AppHandle<Pinkywing>>,
@@ -101,12 +102,7 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
         .center_y()
         .justify_between()
         .px(13.0)
-        .child(
-            icon(&BIRD, 23.0)
-                .color(c("#FFB7C7"))
-                .rotate(if s.expanded { -0.18 } else { 0.0 })
-                .motion(Spring::new(0.32, 0.19)),
-        )
+        .child(s.bird.view(s.expanded, alert))
         .child(copy(
             badge(total),
             14.0,
@@ -129,7 +125,13 @@ fn view(s: &Notch, _: &mut Cx<Notch>) -> El {
         .fill(c(INK))
         .hit()
         .motion(Spring::new(0.31, 0.1))
-        .on_hover_change(|s: &mut Notch, inside, _| s.expanded = inside)
+        .on_pointer_move_local(|s: &mut Notch, p, _| {
+            s.bird.look((p.x - 30.0) / 64.0, (p.y - 14.0) / 24.0)
+        })
+        .on_hover_change(|s: &mut Notch, inside, _| {
+            s.expanded = inside;
+            s.bird.react(crate::bird::Gesture::Rest);
+        })
         .hover_delays(Duration::from_millis(100), Duration::from_millis(170))
         .on_press(|s: &mut Notch| {
             if let Some(app) = &s.app {

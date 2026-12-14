@@ -225,6 +225,7 @@ impl Pinkywing {
             }
             Offer::Completion(id) => {
                 self.inbox.resolve(id, &msg.source.text);
+                self.react(crate::bird::Gesture::Celebrate);
                 self.filter = Filter::Done;
                 self.changed();
             }
