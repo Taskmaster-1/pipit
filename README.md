@@ -68,7 +68,7 @@ Choose **Stop saving** and then **Remove saved file** to remove the encrypted sn
 
 ## Use a selected chat message
 
-In the bundled app, highlight a single message in Slack or WhatsApp for Mac. While the chat is still in front, open the bird in the menu bar and choose **Use selected message…**. If permission is missing, choose **Request access…** and allow Accessibility in System Settings, then select the message and try again. Paste remains available without access.
+In the bundled app, highlight a single message in Slack, WhatsApp or Apple Mail for Mac. While the chat is still in front, open the bird in the menu bar and choose **Use selected message…**. If permission is missing, choose **Request access…** and allow Accessibility in System Settings, then select the message and try again. Paste remains available without access.
 
 For a global shortcut, choose **Toggle quick capture (⌥ Space)** in the menu bar. It starts off. Pressing Option Space runs the same selection command before opening Pinkywing, so the chat keeps focus during the read. If another app owns the shortcut, use the menu instead.
 
@@ -119,9 +119,15 @@ Expand an open commitment and choose **Remind me**. Choose an hour from now, 9 A
 
 Due items rise to the top of their lists. An amber count appears in the notch. Click the notch or the due badge to review the oldest reminder, snooze it, clear it or mark the commitment done. Neither snoozing nor clearing resolves the commitment. Completing it cancels the reminder.
 
-The timer runs while Pinkywing is running, even with the inbox closed. There are no system notifications. Enable local saving to restore scheduled reminders and see overdue items after relaunch.
+The timer runs while Pinkywing is running, even with the inbox closed. Notifications are optional. Enable local saving to restore scheduled reminders and see overdue items after relaunch.
 
 <img src="docs/due.png" alt="An overdue commitment with snooze and clear options" width="360">
+
+## Mac integrations
+
+In the bundled app, **Settings** offers launch at login and generic reminder notifications. You can also opt into briefing prompts at 9 AM and 5 PM local time while the app is running. Focus mode suppresses those prompts and sounds. Check System Settings if macOS declines a request.
+
+On an open commitment choose **More**. **Calendar** adds a 30-minute event at a future reminder time. **Reminders** adds a task to your default list. Both create a separate copy using the title and optional time. Subsequent edits do not sync. **Email** opens a draft in your default email app without a recipient. Export is unavailable in the sample inbox.
 
 ## Verify
 

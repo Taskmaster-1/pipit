@@ -3,12 +3,13 @@ import ApplicationServices
 import Foundation
 
 enum Chat: String, Codable {
-    case slack, whatsapp
+    case slack, whatsapp, mail
 
     init?(bundle: String) {
         switch bundle {
         case "com.tinyspeck.slackmacgap": self = .slack
         case "net.whatsapp.WhatsApp": self = .whatsapp
+        case "com.apple.mail": self = .mail
         default: return nil
         }
     }

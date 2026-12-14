@@ -1,6 +1,6 @@
 # How Pinkywing works
 
-Pinkywing runs as a Rust process with a Rune inbox window and a separate notch overlay. The bundled app includes two Swift helpers. [The build script](scripts/build-app) compiles both into `Pinkywing.app/Contents/MacOS` alongside the main executable.
+Pinkywing runs as a Rust process with a Rune inbox window and a separate notch overlay. The bundled app includes Swift helpers. [The build script](scripts/build-app) compiles them into `Pinkywing.app/Contents/MacOS` alongside the main executable.
 
 ## From message to commitment
 
@@ -16,6 +16,10 @@ After an item changes, `Pinkywing::changed()` calls `sync_notch()` and attempts 
 - [The reminder timer](src/reminders.rs) receives the next future alarm. It can update the display while the inbox window is closed. Completion clears the reminder. Reopening also clears a confirmed reply.
 - [The overlay](src/notch.rs) receives counts for the two open lists and due reminders. It derives its position from the primary screen and updates on display changes. Selecting a due reminder preserves an in-progress draft.
 - [The store](src/storage.rs) locks the directory's lock file and writes an authenticated snapshot through a temporary file. A failed restore leaves the original in place. A failed save keeps the in-memory changes available for retry.
+
+## Mac services
+
+[The service bridge](src/services.rs) uses a separate [Swift executable](native/Services.swift) for login registration, generic notifications and user-requested exports. Titles and drafts travel over stdin. The helper returns status codes. Export operates on one item and does not import the contents of a calendar or reminders list.
 
 ## Test boundaries
 

@@ -12,5 +12,9 @@
     <key>CFBundleShortVersionString</key><string>0.1.0</string>
     <key>LSMinimumSystemVersion</key><string>26.0</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+    <string>Save a commitment title and time to your calendar when you choose Calendar.</string>
+    <key>NSRemindersFullAccessUsageDescription</key>
+    <string>Create a reminder with the title and optional time you choose. Pinkywing does not read your lists.</string>
 </dict>
 </plist>

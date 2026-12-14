@@ -33,6 +33,7 @@ impl Filter {
 pub enum Channel {
     Slack,
     WhatsApp,
+    Mail,
 }
 
 impl Channel {
@@ -40,6 +41,7 @@ impl Channel {
         match self {
             Self::Slack => "Slack",
             Self::WhatsApp => "WhatsApp",
+            Self::Mail => "Mail",
         }
     }
 
