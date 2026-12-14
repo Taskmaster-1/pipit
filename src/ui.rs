@@ -834,6 +834,17 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         }
         page
     };
+    let page = if let Some(message) = s.notice {
+        page.child(
+            row()
+                .center_y()
+                .gap(6.0)
+                .child(copy(message, 13.0, 540.0, FOREST).wrap().shrink().grow(1.0))
+                .child(button("dismiss-notice", "OK", false, |s| s.notice = None)),
+        )
+    } else {
+        page
+    };
     page.child(footer(s))
 }
 

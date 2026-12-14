@@ -2,7 +2,7 @@
 
 ## Messages you choose
 
-You can type a task or paste a message into the inbox. In the bundled app, **Use selected message…** asks macOS for the selected text in the frontmost Slack or WhatsApp window. Pinkywing checks the source app and focused field, rejects protected fields and discards the result if the front app changes. A selection can contain up to 6,000 UTF-8 bytes.
+You can type a task or paste a message into the inbox. In the bundled app, **Use selected message…** or its optional Option Space shortcut asks macOS for the selected text in the frontmost Slack or WhatsApp window. Pinkywing checks the source app and focused field, rejects protected fields and discards the result if the front app changes. A selection can contain up to 6,000 UTF-8 bytes.
 
 The app asks for Accessibility permission only when you choose **Request access…**. Paste works without that permission. Pinkywing does not watch the clipboard, scan chat history, take screenshots of your conversations or send messages.
 
