@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 258" width="1200" height="258" role="img" aria-labelledby="title desc">
+  <title id="title">Pinkywing</title>
+  <desc id="desc">A little bird for big promises. The pink bird flies above rolling hills at sunrise.</desc>
+  <defs>
+    <clipPath id="frame"><rect width="1200" height="258" rx="28"/></clipPath>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2=".05">
+      <stop stop-color="#0b2e2b"/>
+      <stop offset=".45" stop-color="#14453d"/>
+      <stop offset=".68" stop-color="#22615e"/>
+      <stop offset="1" stop-color="#66929c"/>
+    </linearGradient>
+    <radialGradient id="sunlight" cx=".884" cy=".58" r=".39" gradientTransform="translate(0 -1.74) scale(1 4)">
+      <stop stop-color="#ffe7ab"/>
+      <stop offset=".20" stop-color="#ffc59f" stop-opacity=".92"/>
+      <stop offset=".55" stop-color="#dfa7b7" stop-opacity=".49"/>
+      <stop offset="1" stop-color="#ad98c0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ridge">
+      <stop stop-color="#765e84"/>
+      <stop offset="1" stop-color="#fb9a92"/>
+    </linearGradient>
+    <linearGradient id="hills">
+      <stop stop-color="#2d6964"/>
+      <stop offset=".52" stop-color="#224a50"/>
+      <stop offset="1" stop-color="#173136"/>
+    </linearGradient>
+    <path id="spark" d="M0 -9Q1 -1 7 0Q1 1 0 9Q-1 1 -7 0Q-1 -1 0 -9Z"/>
+    <linearGradient id="feathers" x1=".3" y1="0" x2=".58" y2="1">
+      <stop stop-color="#FFF1D7"/>
+      <stop offset=".53" stop-color="#FFB5C1"/>
+      <stop offset="1" stop-color="#F585A6"/>
+    </linearGradient>
+    <linearGradient id="wing" x1=".5" y1="0" x2=".75" y2="1">
+      <stop stop-color="#FFFAF3"/>
+      <stop offset="1" stop-color="#FFD9CF"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M0 0h1200v258H0z"/>
+    <path fill="url(#sunlight)" d="M0 0h1200v258H0z"/>
+    <circle fill="#fff3d4" cx="1056" cy="146" r="44"/>
+    <path fill="url(#ridge)" d="M663 260C744 238 823 136 906 156S1018 229 1111 162Q1174 119 1200 124V258Z"/>
+    <path fill="#815377" opacity=".68" d="M741 258Q885 158 979 199C1051 226 1147 139 1200 148V258Z"/>
+    <path fill="#416274" d="M596 258C694 253 717 173 811 181S938 259 1036 222S1163 173 1200 166V258Z"/>
+    <path fill="url(#hills)" d="M514 258C604 245 682 195 777 206S863 248 991 246S1159 201 1200 196V258Z"/>
+    <path fill="#0d3532" d="M288 258C415 255 546 224 645 223S765 258 871 258Z"/>
+    <path fill="none" stroke="#ffefcd" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 9" opacity=".72"
+          d="M572 177C626 195 704 136 679 108C656 84 624 150 689 143Q737 137 775 107"/>
+    <g fill="#ffe5a9">
+      <use href="#spark" x="594" y="79"/>
+      <use href="#spark" x="943" y="68"/>
+      <circle cx="724" cy="54" r="2.2"/>
+      <circle cx="572" cy="114" r="1.6"/>
+      <circle cx="977" cy="104" r="2.4"/>
+    </g>
+    <g transform="translate(703 -34) scale(.245) rotate(-8 512 512)">
+      <path fill="url(#feathers)" d="M215 385L478 465C471 248 709 215 741 380L853 433L745 466Q690 793 309 711L417 632Q268 591 215 385Z"/>
+      <path fill="#FFDB87" d="M741 380L853 433L745 466Q752 416 741 380Z"/>
+      <path fill="url(#wing)" d="M215 385C263 591 490 701 621 525C510 544 335 429 215 385Z"/>
+      <path fill="#FFFBF4" opacity=".77" d="M309 711L417 632Q467 665 529 655Q459 702 309 711Z"/>
+      <circle cx="650" cy="392" r="33" fill="#112E2A"/>
+      <circle cx="660" cy="382" r="9" fill="#FFF9EA"/>
+    </g>
+    <text x="64" y="132" fill="#fffcf0" font-family="Helvetica Neue,Arial,sans-serif" font-size="105" font-weight="700" letter-spacing="-5">Pinkywing</text>
+    <text x="69" y="191" fill="#fffcf0" font-family="Georgia,Times New Roman,serif" font-size="38" letter-spacing="-.8">A little bird for <tspan fill="#ffb9c7" font-style="italic">big promises.</tspan></text>
+  </g>
+</svg>
