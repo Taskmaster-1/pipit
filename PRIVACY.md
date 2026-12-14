@@ -12,6 +12,8 @@ Rust rules check messages locally. The bundled app may use Apple’s on-device m
 
 Anyone looking at your display can see open counts and due status in the notch. Names, titles and messages appear in the inbox. Focus mode hides the notch without cancelling any reminders. Closing the inbox leaves the reminder timer running until you quit Pinkywing.
 
+**Copy draft** places a suggested reply on your system clipboard. Other apps with clipboard access may see it.
+
 ## Local saving
 
 | Your choice | What happens |
@@ -20,6 +22,6 @@ Anyone looking at your display can see open counts and due status in the notch. 
 | Enable local saving | Pinkywing saves the current inbox and subsequent edits in `~/Library/Application Support/Pinkywing/inbox.enc`. The app stores the encryption key in macOS Keychain. |
 | Stop saving → Remove saved file | Pinkywing removes the saved snapshot. The open inbox remains in memory until you quit. The Keychain entry remains for future use. |
 
-The encrypted snapshot includes names, titles, original text, message direction, source app, ownership, completion state, reminder times and confirmed replies. The app has no cloud backup or key recovery service. If a snapshot cannot be opened, Pinkywing leaves it in place and offers a temporary session.
+The encrypted snapshot includes names, titles, original text, message direction, source app, ownership, creation and completion times, completion state, reminder times and confirmed replies. The app has no cloud backup or key recovery service. If a snapshot cannot be opened, Pinkywing leaves it in place and offers a temporary session.
 
 Report unexpected access or disclosure [privately](SECURITY.md).

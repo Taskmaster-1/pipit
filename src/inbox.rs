@@ -59,6 +59,10 @@ pub struct Item {
     pub source: String,
     pub owner: Owner,
     pub done: bool,
+    #[serde(default)]
+    pub created: Option<i64>,
+    #[serde(default)]
+    pub completed: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub channel: Option<Channel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -141,6 +145,8 @@ impl Inbox {
             source: source.trim().to_owned(),
             owner,
             done: false,
+            created: Some(crate::reminders::now()),
+            completed: None,
             channel,
             direction,
             reply: None,
@@ -194,6 +200,7 @@ impl Inbox {
     pub fn resolve(&mut self, id: usize, reply: &str) {
         if let Some(item) = self.items.iter_mut().find(|item| item.id == id) {
             item.done = true;
+            item.completed = Some(crate::reminders::now());
             item.reminder = None;
             item.reply = Some(reply.trim().to_string());
         }
@@ -202,6 +209,7 @@ impl Inbox {
     pub fn set_done(&mut self, id: usize, done: bool) {
         if let Some(item) = self.items.iter_mut().find(|item| item.id == id) {
             item.done = done;
+            item.completed = done.then(crate::reminders::now);
             item.reminder = None;
             if !done {
                 item.reply = None;

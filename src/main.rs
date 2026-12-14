@@ -2,6 +2,7 @@
 
 mod bird;
 mod capture;
+mod follow;
 mod inbox;
 mod links;
 mod notch;
@@ -44,6 +45,10 @@ struct Pinkywing {
     preferences: settings::Preferences,
     shortcut: Option<rune::ShortcutId>,
     notice: Option<&'static str>,
+    briefing: bool,
+    spotlight: Option<usize>,
+    details: Option<usize>,
+    custom_time: TextEdit,
     query: TextEdit,
     deleted: Option<inbox::Item>,
     filter: Filter,
@@ -164,12 +169,17 @@ impl Pinkywing {
     }
 
     fn select(&mut self, filter: Filter) {
+        self.briefing = false;
+        self.details = None;
+        self.custom_time = Default::default();
         self.reminder_for = None;
+        self.spotlight = None;
         self.filter = filter;
         self.expanded = self.inbox.list(filter).next().map(|item| item.id);
     }
 
     fn start_message(&mut self) {
+        self.briefing = false;
         self.capture_blocked = false;
         self.message = Some(Message {
             direction: Some(Direction::Received),
@@ -232,6 +242,7 @@ impl Pinkywing {
     }
 
     fn compose(&mut self) {
+        self.briefing = false;
         self.capture_blocked = false;
         self.draft = Some(Draft {
             owner: if self.filter == Filter::Waiting {
@@ -330,6 +341,15 @@ fn main() {
             ("message", Pinkywing::preview_message),
             ("selection", Pinkywing::preview_selection),
             ("reply", Pinkywing::preview_reply),
+            ("briefing", |s| {
+                s.examples();
+                s.briefing = true;
+            }),
+            ("follow", |s| {
+                s.examples();
+                s.select(Filter::Waiting);
+                s.details = Some(1);
+            }),
             ("due", Pinkywing::preview_due),
             ("permission", Pinkywing::preview_permission),
             ("review", |s| {

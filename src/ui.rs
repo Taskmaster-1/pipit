@@ -121,7 +121,7 @@ fn filters(s: &Pinkywing) -> El {
     tabs
 }
 
-fn reminder_choices(item: &Item) -> El {
+fn reminder_choices(item: &Item, custom: &TextEdit) -> El {
     let id = item.id;
     let now = chrono::Local::now();
     let mut choices = row()
@@ -155,10 +155,38 @@ fn reminder_choices(item: &Item) -> El {
             move |s| s.remind(id, Some(hint)),
         )));
     }
-    menu
+    menu.child(
+        row()
+            .gap(6.0)
+            .center_y()
+            .w_full()
+            .child(
+                row()
+                    .radius(9.0)
+                    .fill(c(PAPER))
+                    .h(36.0)
+                    .center_y()
+                    .px(8.0)
+                    .grow(1.0)
+                    .child(
+                        text_input(custom, TextStyle::new(13.0, 450.0))
+                            .key("custom-date")
+                            .label("Local date and time")
+                            .single_line()
+                            .grow(1.0)
+                            .color(c(INK))
+                            .placeholder("YYYY-MM-DD HH:MM", c(SOFT))
+                            .on_edit(|s: &mut Pinkywing| &mut s.custom_time)
+                            .on_submit(move |s: &mut Pinkywing, _| s.custom_reminder(id)),
+                    ),
+            )
+            .child(button("set-date", "Set time", true, move |s| {
+                s.custom_reminder(id)
+            })),
+    )
 }
 
-fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
+fn item_view(s: &Pinkywing, item: &Item, open: bool, choosing: bool, now: i64) -> El {
     let id = item.id;
     let done = item.done;
     let who = if item.contact.is_empty() {
@@ -304,6 +332,7 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
                 "Remind me"
             };
             button(&format!("remind-{id}"), title, false, move |s| {
+                s.custom_time = Default::default();
                 s.reminder_for = (!choosing).then_some(id);
             })
         };
@@ -316,11 +345,27 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
                 .child(action),
         );
         if choosing && !done {
-            body = body.child(reminder_choices(item));
+            body = body.child(reminder_choices(item, &s.custom_time));
         }
         body = body.child(
             row()
                 .gap(6.0)
+                .child(button(
+                    &format!("follow-{id}"),
+                    if s.details == Some(id) {
+                        "Less"
+                    } else {
+                        "More"
+                    },
+                    false,
+                    move |s| {
+                        s.details = if s.details == Some(id) {
+                            None
+                        } else {
+                            Some(id)
+                        }
+                    },
+                ))
                 .child(button(&format!("edit-{id}"), "Edit", false, move |s| {
                     s.edit(id)
                 }))
@@ -328,6 +373,44 @@ fn item_view(item: &Item, open: bool, choosing: bool, now: i64) -> El {
                     s.delete(id)
                 })),
         );
+        if s.details == Some(id) {
+            if !item.done {
+                let heading = if item.needs_follow_up(now) {
+                    "Follow-up suggested"
+                } else {
+                    "Suggested reply"
+                };
+                body = body.child(
+                    col()
+                        .gap(7.0)
+                        .padding(12.0)
+                        .radius(12.0)
+                        .fill(c(PAPER))
+                        .child(copy(heading, 12.5, 620.0, FOREST))
+                        .child(copy(item.suggested_reply(), 13.5, 440.0, INK).wrap())
+                        .child(
+                            row().child(button("copy-reply", "Copy draft", true, move |s| {
+                                s.copy_reply(id)
+                            })),
+                        ),
+                );
+            }
+            let related = s.inbox.related(item).take(3).collect::<Vec<_>>();
+            if !related.is_empty() {
+                body = body.child(copy("Same name and source", 12.5, 600.0, SOFT));
+                for i in related {
+                    body = body.child(
+                        copy(
+                            format!("{}  ·  {}", i.filter().name(), i.title),
+                            13.0,
+                            480.0,
+                            INK,
+                        )
+                        .wrap(),
+                    );
+                }
+            }
+        }
         card = card.child(body);
     }
     card
@@ -387,12 +470,16 @@ fn list(s: &Pinkywing) -> El {
         Some(at) if at <= now => (at, item.id),
         _ => (i64::MAX, 0),
     });
+    if let Some(id) = s.spotlight {
+        items.sort_by_key(|i| i.id != id);
+    }
     let mut list = col()
         .key(format!("list-{}-{}", s.filter.name(), items[0].id))
         .w_full()
         .gap(10.0);
     for item in items {
         list = list.child(item_view(
+            s,
             item,
             s.expanded == Some(item.id),
             s.reminder_for == Some(item.id),
@@ -714,6 +801,83 @@ fn form(d: &Draft) -> El {
         .grow(1.0)
 }
 
+fn briefing(s: &Pinkywing) -> El {
+    use chrono::Timelike;
+    let now = reminders::now();
+    let mut list = col().gap(11.0).w_full();
+    let title = if chrono::Local::now().hour() < 17 {
+        "Morning briefing"
+    } else {
+        "Evening summary"
+    };
+    list = list.child(copy(title, 25.0, 690.0, INK)).child(copy(
+        format!(
+            "{} due   ·   {} waiting   ·   {} finished today",
+            s.inbox.due(now).count(),
+            s.inbox.list(Filter::Waiting).count(),
+            s.inbox.completed_today()
+        ),
+        14.0,
+        550.0,
+        FOREST,
+    ));
+    let mut items: Vec<_> = [Filter::Mine, Filter::Waiting]
+        .into_iter()
+        .flat_map(|f| s.inbox.list(f))
+        .collect();
+    items.sort_by_key(|i| {
+        (
+            !i.reminder.is_some_and(|t| t <= now),
+            !i.needs_follow_up(now),
+            i.reminder.unwrap_or(i64::MAX),
+        )
+    });
+    if items.is_empty() {
+        list = list.child(copy("No open commitments.", 14.0, 460.0, SOFT));
+    }
+    for i in items {
+        let id = i.id;
+        let filter = i.filter();
+        let caption = if i.needs_follow_up(now) {
+            "Follow up"
+        } else if i.reminder.is_some_and(|t| t <= now) {
+            "Due"
+        } else {
+            filter.name()
+        };
+        list = list.child(
+            col()
+                .key(format!("brief-{id}"))
+                .gap(6.0)
+                .radius(14.0)
+                .padding(14.0)
+                .fill(Color::WHITE)
+                .hover(c(LINE))
+                .role("button")
+                .focusable(true)
+                .label(i.title.clone())
+                .on_press(move |s: &mut Pinkywing| {
+                    s.query = Default::default();
+                    s.select(filter);
+                    s.expanded = Some(id);
+                    s.spotlight = Some(id);
+                    s.details = Some(id);
+                })
+                .child(copy(
+                    format!("{}  {}", caption, i.contact),
+                    12.5,
+                    600.0,
+                    FOREST,
+                ))
+                .child(copy(&i.title, 15.0, 600.0, INK).wrap()),
+        );
+    }
+    list.scroll(ScrollSpec::default())
+        .min_h(0.0)
+        .shrink()
+        .grow(1.0)
+}
+
 pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
     let offer = s.message.as_ref().and_then(|m| m.offer);
     let mut title = row().w_full().center_y().justify_between().child(
@@ -736,6 +900,12 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         .color(c(INK)),
     );
     if s.draft.is_none() && s.message.is_none() {
+        title = title.child(button(
+            "briefing",
+            if s.briefing { "Inbox" } else { "Today" },
+            false,
+            |s| s.briefing = !s.briefing,
+        ));
         let count = s.inbox.due(reminders::now()).count();
         if count > 0 {
             title = title.child(
@@ -799,6 +969,8 @@ pub fn view(s: &Pinkywing, _: &mut Cx<Pinkywing>) -> El {
         }
     } else if let Some(draft) = &s.draft {
         page.child(form(draft))
+    } else if s.briefing {
+        page.child(briefing(s))
     } else {
         let mut search = row()
             .w_full()
